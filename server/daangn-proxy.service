@@ -1,0 +1,17 @@
+[Unit]
+Description=Daangn search proxy for PowerSearchEngine (public through Tailscale Funnel :10000 only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/daangn-proxy/proxy.py 8790
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=150M
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

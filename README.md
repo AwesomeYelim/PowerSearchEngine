@@ -2,7 +2,7 @@
 
 A small web app that searches several Korean second-hand marketplaces at once.
 
-- (내가 필요해서 만든,,, ) 중고장터 물건 검색 / 번장 + 중나를 한번에 💫💁‍♀️! (당근은 지금 빠져 있음)
+- (내가 필요해서 만든,,, ) 중고장터 물건 검색 / 번장 + 당근 + 중나를 한번에 💫💁‍♀️!
 
 - <a href="https://awesomeyelim.github.io/PowerSearchEngine" target="_blank"> https://awesomeyelim.github.io/PowerSearchEngine </a>
 
@@ -16,7 +16,7 @@ A small web app that searches several Korean second-hand marketplaces at once.
 - 두 곳 결과를 하나로 합쳐 최근 시간순으로 정렬한다. 한 곳이 실패해도 다른 곳 결과는 보여 준다
 - 카드마다 사진, 제목, 가격(천 단위 쉼표), 지역, "n분 전" 같은 경과 시간을 보여 주고, 누르면 원래 매물 페이지가 새 탭으로 열린다 (번개장터 검색 응답에는 지역이 없어 "위치 정보 없음"으로 나온다)
 - 아래로 스크롤하면 다음 페이지를 이어서 불러온다 (무한 스크롤)
-- 당근마켓 검색 코드는 남아 있지만 주석 처리돼 있어 지금은 쓰지 않는다 (아래 참고)
+- 당근마켓은 브라우저에서 직접 읽을 수 없어서 프록시 서버(`server/daangn_proxy.py`)를 거쳐 첫 페이지(약 56개)만 가져온다 (아래 참고)
 
 ## 기술 스택
 
@@ -41,7 +41,7 @@ yarn deploy       # build/ 를 gh-pages 브랜치로 올림
 
 - 번개장터: 예전 주소(`api.bunjang.co.kr/api/1/find_v2.json`)는 404 라서, 번개장터 웹이 지금 쓰는 `api.bunjang.co.kr/api/search/v8/web/search`(`policyKey=pw.product.keyword`, `sort=latest`)로 바꿨다. 다음 페이지는 page 번호가 아니라 응답의 `cursor` 로 부른다. `policyKey` 값이 바뀌면 다시 깨질 수 있다.
 - 중고나라: `search-api.joongna.com/v3/category/search` 가 그대로 동작한다(CORS 허용).
-- 당근마켓: 검색 페이지(`www.daangn.com/kr/search/buy-sell/?q=`)는 응답하지만 CORS 허용 헤더가 없어 브라우저에서 읽을 수 없다. 서버(프록시)가 있어야 해서 빠져 있고, 검색하면 "당근마켓 … 가져오지 못했습니다" 로 표시된다.
+- 당근마켓: 검색 페이지(`www.daangn.com/kr/search/buy-sell/?q=`)는 응답하지만 CORS 허용 헤더가 없어 브라우저에서 읽을 수 없다. 그래서 `server/daangn_proxy.py`(파이썬 표준 라이브러리만 사용)가 대신 페이지를 받아 그 안의 검색 결과(제목·가격·사진·링크·지역·등록 시각)만 JSON 으로 돌려준다. 이 사이트와 로컬 개발 주소에서만 부를 수 있고, 같은 검색어는 60초 동안 저장한 결과를 쓴다. 프록시가 꺼져 있으면 "당근마켓 … 가져오지 못했습니다" 로 표시된다. 프록시 주소는 `src/components/search/CtSearch.tsx` 의 `DAANGN_PROXY` 에 있다. 당근이 페이지 구조를 바꾸면 다시 깨질 수 있다.
 
 ## 폴더 구조
 

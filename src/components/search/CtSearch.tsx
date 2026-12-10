@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import cheerio, { AnyNode, BasicAcceptedElems } from "cheerio";
 import axios from "axios";
 import Logo from "../../asset/image/logo.png";
 import search from "../../asset/image/search.svg";
@@ -22,6 +21,9 @@ type Obj = List & { [key in string]: string | boolean | null | [] | number };
 
 type Data = { [key in "bunjang" | "daangn" | "jungna"]: List[] };
 
+/** 당근마켓은 브라우저에서 직접 읽을 수 없어서(CORS) 검색 결과만 돌려주는 프록시를 거친다 (server/daangn_proxy.py) */
+const DAANGN_PROXY = "https://questboard-hub.tail3ce318.ts.net:10000/daangn";
+
 const CtSearch = (): JSX.Element => {
   const [data, setData] = useState<List[]>();
   const [loading, setLoading] = useState<boolean>(true);
@@ -30,6 +32,8 @@ const CtSearch = (): JSX.Element => {
   const formRef = useRef<HTMLFormElement>(null);
   /** 번개장터 다음 페이지 cursor (page 번호를 받지 않음) */
   const bunjangCursor = useRef<string | null>(null);
+  /** 당근마켓은 첫 페이지에서만 부른다: 그때 실패했는지를 다음 페이지에서도 알린다 */
+  const daangnFailed = useRef<boolean>(false);
 
   let pageCount = 1;
 
@@ -126,68 +130,49 @@ const CtSearch = (): JSX.Element => {
           })
         );
 
-      // let num = 1 + (pageNum - 1) * 10;
-      // let dangStr = "";
-      // const daangn = await axios.get(`https://www.daangn.com/kr/buy-sell/?in=${value}&search=${value}`);
+      // 프록시는 한 번에 약 56개를 주고 페이지 넘김이 없다
+      const daangn: Promise<List[]> =
+        pageNum > 1
+          ? Promise.resolve([])
+          : axios.get(DAANGN_PROXY, { params: { q: value } }).then(({ data }) =>
+              data.items.map((el: Obj, i: number) => {
+                const { title, price, img, link, region, time } = el;
+                return {
+                  rank: `daangn ${pageNum} ${i + 1}`,
+                  title,
+                  content: title,
+                  link,
+                  img,
+                  region,
+                  price: `${priceComma(+price)}원`,
+                  time,
+                };
+              })
+            );
 
-      // console.log(daangn);
-      // const $ = cheerio.load(await daangn(num));
-
-      // const lists = $("article.flat-card");
-
-      let ulList: List[] = [];
-
-      // // eslint-disable-next-line array-callback-return
-      // lists.map((i: number, element: BasicAcceptedElems<AnyNode>) => {
-      //   ulList[i] = {
-      //     rank: `daangn ${pageNum} ${i + 1}`,
-      //     title: $(element)
-      //       .find("a.flea-market-article-link div.article-info div.article-title-content span.article-title")
-      //       .text()
-      //       .replace(/\s/g, ""),
-      //     content: $(element)
-      //       .find("a.flea-market-article-link div.article-info div.article-title-content span.article-content")
-      //       .text()
-      //       .replace(/\s/g, ""),
-      //     link: $(element).find("a.flea-market-article-link").attr("href") as string,
-      //     img: $(element).find("a.flea-market-article-link div.card-photo img").attr("src") as string,
-      //     region: $(element).find("a.flea-market-article-link p.article-region-name").text(),
-      //     price: $(element).find("a.flea-market-article-link p.article-price").text().replace(/\s/g, ""),
-      //   };
-      // });
-
-      const [bunjangRes, jungnaRes] = await Promise.allSettled([bunjang, jungna]);
+      const [bunjangRes, jungnaRes, daangnRes] = await Promise.allSettled([bunjang, jungna, daangn]);
       const fulfilled = (res: PromiseSettledResult<List[]>) => (res.status === "fulfilled" ? res.value : []);
 
       const eachData = {
         bunjang: fulfilled(bunjangRes),
-        // daangn: ulList.map((el) => {
-        //   const time = el.img.match("/\\d{6}/");
-        //   const calcT = time && (time as RegExpMatchArray)[0];
-        //   const date = calcT && new Date(+calcT.slice(1, 5), +calcT.slice(5, 7) - 1, 1, 12, 0, 0, 0);
-
-        //   return {
-        //     ...el,
-        //     link: `https://www.daangn.com${el.link}`,
-        //     time: date ? date.getTime() / 1000 : 0,
-        //   };
-        // }),
+        daangn: fulfilled(daangnRes),
         jungna: fulfilled(jungnaRes),
       };
       if (bunjangRes.status === "rejected") console.log(bunjangRes.reason);
       if (jungnaRes.status === "rejected") console.log(jungnaRes.reason);
-      // 당근마켓은 응답에 CORS 허용 헤더가 없어 브라우저에서 읽을 수 없다
+      if (daangnRes.status === "rejected") console.log(daangnRes.reason);
+      if (pageNum === 1) daangnFailed.current = daangnRes.status === "rejected";
       setFailed([
-        "당근마켓",
+        ...(daangnFailed.current ? ["당근마켓"] : []),
         ...(bunjangRes.status === "rejected" ? ["번개장터"] : []),
         ...(jungnaRes.status === "rejected" ? ["중고나라"] : []),
       ]);
       setData((prev) => {
         return prev
-          ? [...(prev as List[]), ...eachData.bunjang, ...eachData.jungna].sort((a, b) => {
+          ? [...(prev as List[]), ...eachData.bunjang, ...eachData.jungna, ...eachData.daangn].sort((a, b) => {
               return (b.time as number) - (a.time as number);
             })
-          : [...eachData.bunjang, ...eachData.jungna].sort((a, b) => {
+          : [...eachData.bunjang, ...eachData.jungna, ...eachData.daangn].sort((a, b) => {
               return (b.time as number) - (a.time as number);
             });
       });
