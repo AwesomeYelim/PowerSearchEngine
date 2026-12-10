@@ -8,15 +8,15 @@ A small web app that searches several Korean second-hand marketplaces at once.
 
 ![검색어를 입력하고 검색하는 화면](docs/readme/search.gif)
 
-검색어를 넣고 검색하면 로딩 화면(당근·번개·중고나라 아이콘 애니메이션)이 뜨고, 결과가 오면 아래에 카드 목록으로 붙는다.
+검색어를 넣고 검색하면 로딩 화면(당근·번개·중고나라 아이콘 애니메이션)이 뜨고, 결과가 오면 아래에 카드 목록으로 붙는다. 결과를 못 가져온 마켓은 검색창 아래에 한 줄로 표시된다.
 
 ## 주요 기능
 
 - 검색어 하나로 번개장터와 중고나라 매물을 같이 가져온다 (`src/components/search/CtSearch.tsx`)
-- 두 곳 결과를 하나로 합쳐 최근 시간순으로 정렬한다
-- 카드마다 사진, 제목, 가격(천 단위 쉼표), 지역, "n분 전" 같은 경과 시간을 보여 주고, 누르면 원래 매물 페이지가 새 탭으로 열린다
+- 두 곳 결과를 하나로 합쳐 최근 시간순으로 정렬한다. 한 곳이 실패해도 다른 곳 결과는 보여 준다
+- 카드마다 사진, 제목, 가격(천 단위 쉼표), 지역, "n분 전" 같은 경과 시간을 보여 주고, 누르면 원래 매물 페이지가 새 탭으로 열린다 (번개장터 검색 응답에는 지역이 없어 "위치 정보 없음"으로 나온다)
 - 아래로 스크롤하면 다음 페이지를 이어서 불러온다 (무한 스크롤)
-- 당근마켓 검색 코드는 남아 있지만 주석 처리돼 있어 지금은 쓰지 않는다
+- 당근마켓 검색 코드는 남아 있지만 주석 처리돼 있어 지금은 쓰지 않는다 (아래 참고)
 
 ## 기술 스택
 
@@ -37,10 +37,11 @@ yarn deploy       # build/ 를 gh-pages 브랜치로 올림
 
 `package.json` 의 `homepage` 가 `https://awesomeyelim.github.io/PowerSearchEngine` 라서 개발 서버도 `/PowerSearchEngine` 경로로 열린다.
 
-### 참고: 지금 검색 결과가 안 나오는 이유 (2026-12-10 확인)
+### 참고: 마켓별 조회 방법 (2026-12-10 확인)
 
-- 코드가 브라우저에서 바로 부르는 번개장터 주소(`api.bunjang.co.kr/api/1/find_v2.json`)가 지금 404 를 돌려준다. 이 응답에는 CORS 허용 헤더가 없어서 브라우저 콘솔에는 CORS 오류로 보인다. 로컬(`localhost`)과 배포 주소 모두 같다.
-- `CtSearch.tsx` 는 번개장터 → 중고나라 순서로 기다리며 부르기 때문에, 번개장터 요청이 실패하면 중고나라는 부르지 않고 로딩 화면에서 멈춘다. 위 GIF 도 그 상태(로딩 화면까지)를 찍은 것이다.
+- 번개장터: 예전 주소(`api.bunjang.co.kr/api/1/find_v2.json`)는 404 라서, 번개장터 웹이 지금 쓰는 `api.bunjang.co.kr/api/search/v8/web/search`(`policyKey=pw.product.keyword`, `sort=latest`)로 바꿨다. 다음 페이지는 page 번호가 아니라 응답의 `cursor` 로 부른다. `policyKey` 값이 바뀌면 다시 깨질 수 있다.
+- 중고나라: `search-api.joongna.com/v3/category/search` 가 그대로 동작한다(CORS 허용).
+- 당근마켓: 검색 페이지(`www.daangn.com/kr/search/buy-sell/?q=`)는 응답하지만 CORS 허용 헤더가 없어 브라우저에서 읽을 수 없다. 서버(프록시)가 있어야 해서 빠져 있고, 검색하면 "당근마켓 … 가져오지 못했습니다" 로 표시된다.
 
 ## 폴더 구조
 
