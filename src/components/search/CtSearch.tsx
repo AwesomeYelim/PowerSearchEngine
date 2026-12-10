@@ -21,8 +21,8 @@ type Obj = List & { [key in string]: string | boolean | null | [] | number };
 
 type Data = { [key in "bunjang" | "daangn" | "jungna"]: List[] };
 
-/** 당근마켓은 브라우저에서 직접 읽을 수 없어서(CORS) 검색 결과만 돌려주는 프록시를 거친다 (server/daangn_proxy.py) */
-const DAANGN_PROXY = "https://questboard-hub.tail3ce318.ts.net:10000/daangn";
+/** 당근마켓은 브라우저에서 직접 읽을 수 없어서(CORS) 검색 결과만 돌려주는 프록시를 거친다 (hongyelim 블로그의 /api/daangn) */
+const DAANGN_PROXY = "https://hongyelim.vercel.app/api/daangn";
 
 const CtSearch = (): JSX.Element => {
   const [data, setData] = useState<List[]>();
