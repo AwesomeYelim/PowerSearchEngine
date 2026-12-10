@@ -1,17 +1,17 @@
 {
   "files": {
-    "main.css": "/PowerSearchEngine/static/css/main.b0267020.css",
-    "main.js": "/PowerSearchEngine/static/js/main.eb34cee1.js",
+    "main.css": "/PowerSearchEngine/static/css/main.ddc89eb2.css",
+    "main.js": "/PowerSearchEngine/static/js/main.d74064cc.js",
     "static/media/carrot.svg": "/PowerSearchEngine/static/media/carrot.9b0e8ee3a14d390c726f3746c1f95774.svg",
     "static/media/jung.svg": "/PowerSearchEngine/static/media/jung.9323d23cf5d6d0319efcbade24517459.svg",
-    "static/media/search.svg": "/PowerSearchEngine/static/media/search.081a9cdb623f4bdc736c58a7edfba7a4.svg",
+    "static/media/search.svg": "/PowerSearchEngine/static/media/search.5eba4c1ead8e07f223728e40fc5179ce.svg",
     "static/media/bun.svg": "/PowerSearchEngine/static/media/bun.c6ac9267709c6ecc3711da6ba9a69a5f.svg",
     "index.html": "/PowerSearchEngine/index.html",
-    "main.b0267020.css.map": "/PowerSearchEngine/static/css/main.b0267020.css.map",
-    "main.eb34cee1.js.map": "/PowerSearchEngine/static/js/main.eb34cee1.js.map"
+    "main.ddc89eb2.css.map": "/PowerSearchEngine/static/css/main.ddc89eb2.css.map",
+    "main.d74064cc.js.map": "/PowerSearchEngine/static/js/main.d74064cc.js.map"
   },
   "entrypoints": [
-    "static/css/main.b0267020.css",
-    "static/js/main.eb34cee1.js"
+    "static/css/main.ddc89eb2.css",
+    "static/js/main.d74064cc.js"
   ]
 }
