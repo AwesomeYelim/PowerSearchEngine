@@ -6,16 +6,22 @@ A small web app that searches several Korean second-hand marketplaces at once.
 
 - <a href="https://awesomeyelim.github.io/PowerSearchEngine" target="_blank"> https://awesomeyelim.github.io/PowerSearchEngine </a>
 
-![검색어를 입력하고 검색하는 화면](docs/readme/search.gif)
+| 휴대폰 | 넓은 화면 |
+| --- | --- |
+| <img src="docs/readme/mobile.gif" alt="휴대폰에서 검색하고 스크롤한 뒤 번개장터 칩을 끄는 화면" width="280" /> | <img src="docs/readme/desktop.gif" alt="넓은 화면에서 검색하고 스크롤한 뒤 번개장터 칩을 끄는 화면" width="480" /> |
 
-검색어를 넣고 검색하면 로딩 화면(당근·번개·중고나라 아이콘 애니메이션)이 뜨고, 결과가 오면 아래에 카드 목록으로 붙는다. 결과를 못 가져온 마켓은 검색창 아래에 한 줄로 표시된다.
+검색어를 넣고 검색하면 로딩 화면(당근·번개·중고나라 아이콘 애니메이션)이 뜨고, 결과가 오면 아래에 목록으로 붙는다. 휴대폰에서는 사진 왼쪽·정보 오른쪽 한 줄씩, 넓은 화면에서는 같은 카드가 여러 열로 놓인다. 결과를 못 가져온 마켓은 검색창 아래에 한 줄로 표시된다.
 
 ## 주요 기능
 
-- 검색어 하나로 번개장터와 중고나라 매물을 같이 가져온다 (`src/components/search/CtSearch.tsx`)
+- 검색어 하나로 번개장터·중고나라·당근마켓 매물을 같이 가져온다 (`src/components/search/CtSearch.tsx`)
 - 세 곳 결과를 하나로 합쳐 최근 시간순으로 정렬한다(한 번에 받은 페이지 안에서 정렬하고, 다음 페이지는 그 아래에 붙인다). 한 곳이 실패해도 다른 곳 결과는 보여 준다
 - 카드마다 사진, 제목, 가격(천 단위 쉼표), 지역, "n분 전" 같은 경과 시간을 보여 주고, 누르면 원래 매물 페이지가 새 탭으로 열린다 (번개장터 검색 응답에는 지역이 없어 "위치 정보 없음"으로 나온다)
-- 아래로 스크롤하면 다음 페이지를 이어서 불러온다 (무한 스크롤)
+- 아래로 스크롤하면 다음 페이지를 이어서 불러온다 (무한 스크롤, 목록 아래에 "불러오는 중…" 표시)
+- 검색창은 스크롤해도 위에 붙어 있다. 휴대폰 키보드에 "검색" 버튼이 나오고, 검색하면 키보드가 닫힌다
+- 마켓 칩(번개장터·중고나라·당근마켓, 개수 표시)을 눌러 받은 목록에서 마켓별로 숨기거나 다시 보인다
+- 검색어가 주소의 `?q=` 에 들어가서, 주소를 공유하면 같은 검색이 열리고 뒤로·앞으로 가기도 된다
+- 휴대폰 홈 화면에 추가하면 앱처럼 열린다 (`public/manifest.json`)
 - 당근마켓은 브라우저에서 직접 읽을 수 없어서 프록시(블로그 저장소 hongyelim 의 `/api/daangn`)를 거쳐 첫 페이지(약 56개)만 가져온다 (아래 참고)
 
 ## 기술 스택
@@ -52,7 +58,7 @@ public/                      파비콘, 홈 화면 아이콘, manifest.json
 src/
   index.tsx, App.tsx         진입점
   components/search/
-    CtSearch.tsx             검색 폼, API 호출, 결과 합치기·정렬, 무한 스크롤
+    CtSearch.tsx             검색 폼, API 호출, 결과 합치기·정렬, 무한 스크롤, 마켓 칩, ?q= 주소
     SearchItem.tsx           결과 카드 하나
     Loading.tsx              로딩 애니메이션
   common/
