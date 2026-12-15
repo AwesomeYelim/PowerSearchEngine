@@ -1,0 +1,12 @@
+{
+  "short_name": "PowerSearch",
+  "name": "PowerSearch 중고장터 통합 검색",
+  "icons": [
+    { "src": "image/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "image/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff"
+}
