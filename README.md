@@ -26,6 +26,7 @@ A small web app that searches several Korean second-hand marketplaces at once.
 - 검색 전 첫 화면에 최근 검색어(이 브라우저에만 저장, 최대 8개)와 예시 검색어를 보여 주고, 검색창을 누르면 최근 검색어가 펼쳐진다
 - 검색어가 주소의 `?q=` 에 들어가서, 주소를 공유하면 같은 검색이 열리고 뒤로·앞으로 가기도 된다
 - 휴대폰 홈 화면에 추가하면 앱처럼 열린다 (`public/manifest.json`)
+- 기기를 다크 모드로 쓰면 어두운 화면으로 바뀐다. 색은 당근 디자인 시스템 SEED 의 밝은·어두운 팔레트 값을 옮겨 `src/App.scss` 의 CSS 변수로 둔다
 - 당근마켓은 브라우저에서 직접 읽을 수 없어서 프록시(블로그 저장소 hongyelim 의 `/api/daangn`)를 거쳐 첫 페이지(약 56개)만 가져온다 (아래 참고)
 
 ## 기술 스택

@@ -9,3 +9,49 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   -webkit-text-size-adjust: 100%;
 }
+
+// 색 변수: 당근 디자인 시스템 SEED(@seed-design/css 3.7.0, Apache-2.0)의 회색·파랑 팔레트 값을 의미별로 옮겼다
+:root {
+  color-scheme: light dark;
+  --fg: #1a1c20; // fg-neutral (gray-1000)
+  --fg-muted: #555d6d; // fg-neutral-muted (gray-800)
+  --fg-subtle: #868b94; // fg-neutral-subtle (gray-700)
+  --fg-placeholder: #b0b3ba; // fg-placeholder (gray-600)
+  --bg: #fff; // bg-layer-default (gray-00)
+  --bg-floating: #fff; // bg-layer-floating (gray-00)
+  --bg-weak: #f3f4f5; // bg-neutral-weak (gray-200)
+  --bg-pressed: #f7f8f9; // bg-layer-default-pressed (gray-100)
+  --bg-solid: #1a1c20; // bg-neutral-solid (gray-1000)
+  --fg-on-solid: #fff; // fg-on-neutral-solid (gray-00)
+  --stroke: #dcdee3; // gray-400
+  --divider: #eeeff1; // gray-300
+  --info-bg: #eff6ff; // bg-informative-weak (blue-100)
+  --info-fg: #217cf9; // fg-informative (blue-700)
+  --shadow: #0000001f;
+}
+
+// 기기를 다크 모드로 쓰면 SEED 다크 팔레트로
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f3f4f5;
+    --fg-muted: #dcdee3;
+    --fg-subtle: #b0b3ba;
+    --fg-placeholder: #868b94;
+    --bg: #16171b;
+    --bg-floating: #1d2025;
+    --bg-weak: #2b2e35;
+    --bg-pressed: #1d2025;
+    --bg-solid: #e9eaec;
+    --fg-on-solid: #16171b;
+    --stroke: #393d46;
+    --divider: #2b2e35;
+    --info-bg: #202742;
+    --info-fg: #41a2f9;
+    --shadow: #00000066;
+  }
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+}

@@ -13,8 +13,8 @@ $jungna: #08cc5a;
     position: sticky;
     top: 0;
     z-index: 10;
-    background-color: #fff;
-    border-bottom: 1px solid #e5e5e5;
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--divider);
   }
 
   form {
@@ -35,13 +35,25 @@ $jungna: #08cc5a;
       }
     }
 
+    // 다크 모드: 로고의 검은 "+" 와 검색 아이콘이 배경에 묻히지 않게
+    @media (prefers-color-scheme: dark) {
+      label img {
+        padding: 2px 6px;
+        border-radius: 8px;
+        background-color: #f3f4f5;
+      }
+      .search_i {
+        filter: invert(1);
+      }
+    }
+
     .input_wrap {
       display: flex;
       flex: 1;
       min-width: 0;
       height: 40px;
       border-radius: 20px;
-      background-color: rgb(244, 244, 244);
+      background-color: var(--bg-weak);
 
       input {
         flex: 1;
@@ -49,6 +61,7 @@ $jungna: #08cc5a;
         padding: 0 0 0 16px;
         border: 0px;
         background: none;
+        color: var(--fg);
         // 16px 보다 작으면 iOS 가 입력할 때 화면을 확대한다
         font-size: 16px;
         &:focus {
@@ -56,7 +69,7 @@ $jungna: #08cc5a;
         }
 
         &::placeholder {
-          color: rgb(170, 170, 170);
+          color: var(--fg-placeholder);
         }
       }
       button {
@@ -88,10 +101,10 @@ $jungna: #08cc5a;
       gap: 6px;
       height: 32px;
       padding: 0 12px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--stroke);
       border-radius: 16px;
-      background-color: #fff;
-      color: #333;
+      background-color: var(--bg);
+      color: var(--fg);
       font-size: 13px;
       cursor: pointer;
 
@@ -111,9 +124,9 @@ $jungna: #08cc5a;
       }
       // 고른 칩은 진하게 채운다 (마켓 색 점은 그대로)
       &.on {
-        border-color: #222;
-        background-color: #222;
-        color: #fff;
+        border-color: var(--bg-solid);
+        background-color: var(--bg-solid);
+        color: var(--fg-on-solid);
       }
     }
   }
@@ -122,7 +135,7 @@ $jungna: #08cc5a;
   .empty {
     margin: 12px 0 0;
     text-align: center;
-    color: rgb(150, 150, 150);
+    color: var(--fg-subtle);
     font-size: 13px;
   }
   .empty {
@@ -140,9 +153,9 @@ $jungna: #08cc5a;
       display: flex;
       gap: 12px;
       padding: 12px;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--divider);
       text-decoration: none;
-      color: #222;
+      color: var(--fg);
 
       img {
         flex: none;
@@ -150,7 +163,7 @@ $jungna: #08cc5a;
         height: 104px;
         border-radius: 8px;
         object-fit: cover;
-        background-color: #f4f4f4;
+        background-color: var(--bg-weak);
       }
 
       .info {
@@ -184,15 +197,15 @@ $jungna: #08cc5a;
         span {
           padding: 2px 6px;
           border-radius: 4px;
-          background-color: #eef4ff;
-          color: #2457c5;
+          background-color: var(--info-bg);
+          color: var(--info-fg);
           font-size: 11px;
           font-weight: 600;
         }
       }
 
       .region {
-        color: #888;
+        color: var(--fg-subtle);
         font-size: 13px;
       }
 
@@ -201,7 +214,7 @@ $jungna: #08cc5a;
         align-items: center;
         gap: 6px;
         margin-top: auto;
-        color: #888;
+        color: var(--fg-subtle);
         font-size: 12px;
         i {
           display: block;
@@ -224,7 +237,7 @@ $jungna: #08cc5a;
       }
 
       &:active {
-        background-color: #f7f7f7;
+        background-color: var(--bg-pressed);
       }
     }
   }
@@ -244,7 +257,7 @@ $jungna: #08cc5a;
         border-bottom: 0;
         border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 1px 4px #0000001f;
+        box-shadow: 0 1px 4px var(--shadow);
 
         img {
           width: 100%;
@@ -277,16 +290,16 @@ $jungna: #08cc5a;
   .sentinel {
     padding: 16px 0 32px;
     text-align: center;
-    color: #999;
+    color: var(--fg-subtle);
     font-size: 13px;
 
     .more {
       height: 40px;
       padding: 0 20px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--stroke);
       border-radius: 20px;
-      background-color: #fff;
-      color: #333;
+      background-color: var(--bg);
+      color: var(--fg);
       font-size: 14px;
       cursor: pointer;
     }
@@ -309,14 +322,14 @@ $jungna: #08cc5a;
       align-items: baseline;
       gap: 4px 10px;
       margin: 0;
-      color: #555;
+      color: var(--fg-muted);
       font-size: 13px;
       strong {
-        color: #222;
+        color: var(--fg);
         font-size: 16px;
       }
       .count {
-        color: #999;
+        color: var(--fg-subtle);
         font-size: 12px;
       }
     }
@@ -325,10 +338,10 @@ $jungna: #08cc5a;
       flex: none;
       height: 32px;
       padding: 0 8px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--stroke);
       border-radius: 8px;
-      background-color: #fff;
-      color: #333;
+      background-color: var(--bg);
+      color: var(--fg);
       font-size: 13px;
     }
   }
@@ -341,16 +354,16 @@ $jungna: #08cc5a;
     left: 12px;
     z-index: 20;
     padding: 8px 0;
-    border: 1px solid #e5e5e5;
+    border: 1px solid var(--divider);
     border-radius: 12px;
-    background-color: #fff;
-    box-shadow: 0 4px 16px #0000001f;
+    background-color: var(--bg-floating);
+    box-shadow: 0 4px 16px var(--shadow);
 
     .recent_head {
       display: flex;
       justify-content: space-between;
       padding: 4px 16px 8px;
-      color: #888;
+      color: var(--fg-subtle);
       font-size: 13px;
     }
     ul {
@@ -370,7 +383,7 @@ $jungna: #08cc5a;
     }
     .remove {
       width: 44px;
-      color: #aaa;
+      color: var(--fg-placeholder);
       font-size: 18px;
     }
     button {
@@ -380,7 +393,7 @@ $jungna: #08cc5a;
       cursor: pointer;
     }
     .recent_head button {
-      color: #888;
+      color: var(--fg-subtle);
       font-size: 13px;
     }
   }
@@ -394,13 +407,13 @@ $jungna: #08cc5a;
 
     .lead {
       margin: 0 0 24px;
-      color: #555;
+      color: var(--fg-muted);
       font-size: 15px;
       line-height: 1.5;
     }
     h2 {
       margin: 0 0 10px;
-      color: #222;
+      color: var(--fg);
       font-size: 15px;
     }
     .home_head {
@@ -410,7 +423,7 @@ $jungna: #08cc5a;
       button {
         border: none;
         background: none;
-        color: #888;
+        color: var(--fg-subtle);
         font-size: 13px;
         cursor: pointer;
       }
@@ -425,7 +438,7 @@ $jungna: #08cc5a;
       display: flex;
       align-items: center;
       height: 36px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--stroke);
       border-radius: 18px;
       overflow: hidden;
       button {
@@ -433,13 +446,13 @@ $jungna: #08cc5a;
         padding: 0 14px;
         border: none;
         background: none;
-        color: #333;
+        color: var(--fg);
         font-size: 14px;
         cursor: pointer;
       }
       .remove {
         padding: 0 12px 0 0;
-        color: #aaa;
+        color: var(--fg-placeholder);
       }
     }
   }
@@ -452,7 +465,7 @@ $jungna: #08cc5a;
       align-items: center;
       gap: 6px;
       margin: 16px 0 4px;
-      color: #888;
+      color: var(--fg-subtle);
       font-size: 13px;
       img {
         width: 20px;
@@ -472,7 +485,7 @@ $jungna: #08cc5a;
       display: flex;
       gap: 12px;
       padding: 12px;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--divider);
       .img {
         flex: none;
         width: 104px;
@@ -499,7 +512,7 @@ $jungna: #08cc5a;
       }
     }
     .box {
-      background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%);
+      background: linear-gradient(90deg, var(--bg-weak) 25%, var(--bg-pressed) 50%, var(--bg-weak) 75%);
       background-size: 200% 100%;
       animation: shimmer 1.4s linear infinite;
     }
