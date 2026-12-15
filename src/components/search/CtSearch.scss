@@ -1,162 +1,268 @@
+$bunjang: #d80c18;
+$daangn: #f76706;
+$jungna: #08cc5a;
+
 .wrap {
   position: relative;
-  height: 100%;
-  overflow-x: hidden;
+  min-height: 100vh;
+  // hidden 은 sticky 기준을 .wrap 으로 바꿔 검색창이 고정되지 않는다
+  overflow-x: clip;
+
+  // 검색창: 스크롤해도 위에 붙어 있어 바로 다시 검색할 수 있다
+  .search_bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #fff;
+    border-bottom: 1px solid #e5e5e5;
+  }
+
   form {
     display: flex;
-    flex-direction: column;
-    width: 100%;
-    border-bottom: 1px solid black;
-    margin-bottom: 30px;
+    align-items: center;
+    gap: 10px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    box-sizing: border-box;
 
     label {
-      width: 100%;
-      background-color: rgb(244, 244, 244);
-      padding: 10px;
-      margin-bottom: 10px;
-      box-sizing: border-box;
+      flex: none;
       img {
         display: block;
-        width: 150px;
-        margin: 0 auto;
+        height: 24px;
       }
     }
 
     .input_wrap {
       display: flex;
-      width: 100%;
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border-radius: 20px;
+      background-color: rgb(244, 244, 244);
 
       input {
-        width: 100%;
+        flex: 1;
+        min-width: 0;
+        padding: 0 0 0 16px;
         border: 0px;
+        background: none;
+        // 16px 보다 작으면 iOS 가 입력할 때 화면을 확대한다
+        font-size: 16px;
         &:focus {
           outline: none;
         }
 
         &::placeholder {
-          color: rgb(212, 212, 212);
-          font-size: 12px;
+          color: rgb(170, 170, 170);
         }
       }
       button {
-        text-align: center;
-        min-width: 50px;
-        // border: 1px solid black;
+        min-width: 44px;
         border: none;
         background: none;
         cursor: pointer;
+        img {
+          width: 20px;
+        }
       }
     }
   }
 
-  .notice {
-    margin: -20px 0 10px;
-    text-align: center;
-    color: rgb(150, 150, 150);
-    font-size: 12px;
+  // 마켓 필터 칩: 폭이 모자라면 옆으로 밀어서 본다
+  .chips {
+    display: flex;
+    gap: 8px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 12px 10px;
+    box-sizing: border-box;
+    overflow-x: auto;
+
+    .chip {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid #ddd;
+      border-radius: 16px;
+      background-color: #fff;
+      color: #333;
+      font-size: 13px;
+      cursor: pointer;
+
+      i {
+        width: 8px;
+        height: 8px;
+        border-radius: 8px;
+      }
+      &.bunjang i {
+        background-color: $bunjang;
+      }
+      &.daangn i {
+        background-color: $daangn;
+      }
+      &.jungna i {
+        background-color: $jungna;
+      }
+      &.off {
+        color: #aaa;
+        text-decoration: line-through;
+        i {
+          background-color: #ccc;
+        }
+      }
+    }
   }
 
+  .notice,
+  .empty {
+    margin: 12px 0 0;
+    text-align: center;
+    color: rgb(150, 150, 150);
+    font-size: 13px;
+  }
+  .empty {
+    margin-top: 40px;
+  }
+
+  // 휴대폰: 사진 왼쪽, 정보 오른쪽 한 줄씩
   .data_list {
-    width: fit-content;
     display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    height: fit-content;
-    justify-content: space-around;
+    flex-direction: column;
+    max-width: 960px;
     margin: 0 auto;
-    padding: 10px;
-    .loading {
-      width: 100%;
-      margin: 20% auto;
-      text-align: center;
-    }
+
     a {
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 150px;
-      height: 280px;
-      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
       text-decoration: none;
-      text-align: center;
-      color: black;
-      font-size: 0.7rem;
-      overflow: hidden;
-      box-sizing: border-box;
-      padding: 0 10px 10px 10px;
+      color: #222;
+
       img {
-        width: 150px;
-        height: 50%;
+        flex: none;
+        width: 104px;
+        height: 104px;
+        border-radius: 8px;
+        object-fit: cover;
+        background-color: #f4f4f4;
+      }
+
+      .info {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      h3 {
+        display: -webkit-box;
+        margin: 0;
+        overflow: hidden;
+        font-size: 15px;
+        font-weight: 400;
+        line-height: 1.35;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+
+      .price {
+        font-size: 16px;
       }
 
       .region {
-        color: #ccc;
+        color: #888;
+        font-size: 13px;
       }
 
-      &:hover {
-        .region {
-          color: white;
-        }
-      }
       .item_footer {
         display: flex;
-        justify-content: space-between;
-        align-items: end;
-        width: 100%;
+        align-items: center;
+        gap: 6px;
+        margin-top: auto;
+        color: #888;
+        font-size: 12px;
         i {
           display: block;
-          width: 10px;
-          height: 10px;
-          border-radius: 10px;
+          width: 8px;
+          height: 8px;
+          border-radius: 8px;
         }
         .before_time {
-          display: block;
-          text-align: end;
+          margin-left: auto;
         }
       }
-      &.bunjang {
-        // border: 1px solid #d80c18;
-        box-shadow: 3px 3px 3px #7e7e7e75;
-        &:hover {
-          background-color: #d80c1853;
-          box-shadow: 0px 0px 0px;
-        }
-
-        .item_footer {
-          i {
-            background-color: #d80c18;
-          }
-        }
+      &.bunjang .item_footer i {
+        background-color: $bunjang;
       }
-      &.daangn {
-        // border: 1px solid#F76706;
-        box-shadow: 3px 3px 3px #7e7e7e75;
-
-        &:hover {
-          background-color: #f7660653;
-          box-shadow: 0px 0px 0px;
-        }
-
-        .item_footer {
-          i {
-            background-color: #f76706;
-          }
-        }
+      &.daangn .item_footer i {
+        background-color: $daangn;
       }
-      &.jungna {
-        // border: 1px solid #08cc5a;
-        box-shadow: 3px 3px 3px #7e7e7e75;
-        &:hover {
-          background-color: #08cc5a53;
-          box-shadow: 0px 0px 0px;
-        }
+      &.jungna .item_footer i {
+        background-color: $jungna;
+      }
 
-        .item_footer {
-          i {
-            background-color: #08cc5a;
-          }
+      &:active {
+        background-color: #f7f7f7;
+      }
+    }
+  }
+
+  // 넓은 화면: 같은 카드를 여러 열로
+  @media (min-width: 768px) {
+    .data_list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+      padding: 20px 12px;
+      box-sizing: border-box;
+
+      a {
+        flex-direction: column;
+        padding: 0 0 10px;
+        border-bottom: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 4px #0000001f;
+
+        img {
+          width: 100%;
+          height: auto;
+          aspect-ratio: 1;
+          border-radius: 0;
+        }
+        .info {
+          padding: 0 10px;
         }
       }
     }
+  }
+
+  // 마우스가 있는 기기에서만 hover 색 (터치에서 눌린 색이 남지 않게)
+  @media (hover: hover) {
+    .data_list a {
+      &.bunjang:hover {
+        background-color: #{$bunjang}1a;
+      }
+      &.daangn:hover {
+        background-color: #{$daangn}1a;
+      }
+      &.jungna:hover {
+        background-color: #{$jungna}1a;
+      }
+    }
+  }
+
+  .sentinel {
+    padding: 16px 0 32px;
+    text-align: center;
+    color: #999;
+    font-size: 13px;
   }
 }
