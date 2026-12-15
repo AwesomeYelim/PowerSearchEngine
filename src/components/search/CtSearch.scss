@@ -18,6 +18,7 @@ $jungna: #08cc5a;
   }
 
   form {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -108,12 +109,11 @@ $jungna: #08cc5a;
       &.jungna i {
         background-color: $jungna;
       }
-      &.off {
-        color: #aaa;
-        text-decoration: line-through;
-        i {
-          background-color: #ccc;
-        }
+      // 고른 칩은 진하게 채운다 (마켓 색 점은 그대로)
+      &.on {
+        border-color: #222;
+        background-color: #222;
+        color: #fff;
       }
     }
   }
@@ -174,6 +174,21 @@ $jungna: #08cc5a;
 
       .price {
         font-size: 16px;
+      }
+
+      // 검수·인증 배지
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        span {
+          padding: 2px 6px;
+          border-radius: 4px;
+          background-color: #eef4ff;
+          color: #2457c5;
+          font-size: 11px;
+          font-weight: 600;
+        }
       }
 
       .region {
@@ -264,5 +279,271 @@ $jungna: #08cc5a;
     text-align: center;
     color: #999;
     font-size: 13px;
+
+    .more {
+      height: 40px;
+      padding: 0 20px;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      background-color: #fff;
+      color: #333;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  }
+
+  // 시세 한 줄과 정렬
+  .list_head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px 12px 4px;
+    box-sizing: border-box;
+
+    .summary {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      margin: 0;
+      color: #555;
+      font-size: 13px;
+      strong {
+        color: #222;
+        font-size: 16px;
+      }
+      .count {
+        color: #999;
+        font-size: 12px;
+      }
+    }
+
+    select {
+      flex: none;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background-color: #fff;
+      color: #333;
+      font-size: 13px;
+    }
+  }
+
+  // 검색창 아래로 펼치는 최근 검색어
+  .recent_dropdown {
+    position: absolute;
+    top: 100%;
+    right: 12px;
+    left: 12px;
+    z-index: 20;
+    padding: 8px 0;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    background-color: #fff;
+    box-shadow: 0 4px 16px #0000001f;
+
+    .recent_head {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 16px 8px;
+      color: #888;
+      font-size: 13px;
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+    }
+    .pick {
+      flex: 1;
+      height: 44px;
+      padding: 0 16px;
+      text-align: left;
+      font-size: 15px;
+    }
+    .remove {
+      width: 44px;
+      color: #aaa;
+      font-size: 18px;
+    }
+    button {
+      border: none;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .recent_head button {
+      color: #888;
+      font-size: 13px;
+    }
+  }
+
+  // 검색 전 첫 화면
+  .home {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 16px;
+    box-sizing: border-box;
+
+    .lead {
+      margin: 0 0 24px;
+      color: #555;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    h2 {
+      margin: 0 0 10px;
+      color: #222;
+      font-size: 15px;
+    }
+    .home_head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      button {
+        border: none;
+        background: none;
+        color: #888;
+        font-size: 13px;
+        cursor: pointer;
+      }
+    }
+    .word_chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .word {
+      display: flex;
+      align-items: center;
+      height: 36px;
+      border: 1px solid #ddd;
+      border-radius: 18px;
+      overflow: hidden;
+      button {
+        height: 100%;
+        padding: 0 14px;
+        border: none;
+        background: none;
+        color: #333;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .remove {
+        padding: 0 12px 0 0;
+        color: #aaa;
+      }
+    }
+  }
+
+  // 첫 페이지 기다리는 동안
+  .skeleton {
+    .finding {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin: 16px 0 4px;
+      color: #888;
+      font-size: 13px;
+      img {
+        width: 20px;
+        height: 20px;
+        animation: hop 1.2s ease-in-out infinite;
+        &:nth-child(2) {
+          animation-delay: 0.2s;
+        }
+        &:nth-child(3) {
+          margin-right: 4px;
+          animation-delay: 0.4s;
+        }
+      }
+    }
+
+    .skeleton_item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
+      .img {
+        flex: none;
+        width: 104px;
+        height: 104px;
+        border-radius: 8px;
+      }
+      .info {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 4px;
+      }
+      .line {
+        height: 14px;
+        border-radius: 4px;
+        &.short {
+          width: 60%;
+        }
+        &.price {
+          width: 40%;
+          height: 18px;
+        }
+      }
+    }
+    .box {
+      background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s linear infinite;
+    }
+
+    @media (min-width: 768px) {
+      .skeleton_item {
+        flex-direction: column;
+        padding: 0 0 10px;
+        border-bottom: 0;
+        .img {
+          width: 100%;
+          height: auto;
+          aspect-ratio: 1;
+        }
+        .info {
+          padding: 0 10px;
+        }
+      }
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes hop {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    40% {
+      transform: translateY(-6px);
+    }
+  }
+
+  // 움직임 줄이기를 켠 기기에서는 애니메이션을 멈춘다
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton .box,
+    .skeleton .finding img {
+      animation: none;
+    }
   }
 }

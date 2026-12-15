@@ -4,7 +4,9 @@ import classNames from "classnames";
 import Logo from "../../asset/image/logo.png";
 import search from "../../asset/image/search.svg";
 import { Item } from "./SearchItem";
-import { Loading } from "./Loading";
+import { Skeleton } from "./Skeleton";
+import { Home, RecentDropdown } from "./Recent";
+import { addRecent, clearRecent, loadRecent, removeRecent } from "../../common/recent";
 import "./CtSearch.scss";
 
 export type List<T extends keyof Data = keyof Data> = {
@@ -16,6 +18,8 @@ export type List<T extends keyof Data = keyof Data> = {
   region: string;
   price: string;
   time?: number;
+  /** 검수·인증 배지 (번개케어, 공식 판매자, 셀프검수, 인증셀러) */
+  badges?: string[];
 };
 
 type Obj = List & { [key in string]: string | boolean | null | [] | number };
@@ -37,6 +41,37 @@ const DAANGN_PROXY = "https://hongyelim.vercel.app/api/daangn";
 const priceComma = (price: number) => new Intl.NumberFormat("ko-KR").format(price);
 
 export const marketOf = (item: List) => item.rank.split(" ")[0] as Market;
+
+type Sort = "latest" | "low" | "high";
+
+const SORT_NAME: { [key in Sort]: string } = {
+  latest: "최신순",
+  low: "낮은 가격순",
+  high: "높은 가격순",
+};
+
+/** "200,000원" → 200000. 가격이 없거나 0원(나눔·가격 미정)이면 0 */
+const priceOf = (item: List) => Number(item.price.replace(/[^0-9]/g, "")) || 0;
+
+/** 350000 → "35만원", 만 원 아래는 8,500원 그대로 */
+const wonShort = (price: number) =>
+  price < 10000 ? `${priceComma(price)}원` : `${new Intl.NumberFormat("ko-KR", { notation: "compact" }).format(price)}원`;
+
+/** 가격순 정렬: 가격이 0인 매물은 방향과 상관없이 맨 뒤로 */
+const byPrice = (sort: Sort) => (a: List, b: List) => {
+  const [pa, pb] = [priceOf(a), priceOf(b)];
+  if (!pa || !pb) return pa ? -1 : pb ? 1 : 0;
+  return sort === "low" ? pa - pb : pb - pa;
+};
+
+/** 시세 한 줄: 가격이 있는 매물의 중간값·최저·최고 */
+const priceSummary = (list: List[]) => {
+  const prices = list.map(priceOf).filter(Boolean).sort((a, b) => a - b);
+  if (!prices.length) return null;
+  const mid = prices.length >> 1;
+  const median = prices.length % 2 ? prices[mid] : Math.round((prices[mid - 1] + prices[mid]) / 2);
+  return { count: prices.length, median, min: prices[0], max: prices[prices.length - 1] };
+};
 
 /** 주소창의 ?q= 검색어 (공유한 주소로 들어오거나 뒤로가기 했을 때 같은 검색을 다시 보여 준다) */
 const queryFromUrl = () => new URLSearchParams(window.location.search).get("q") ?? "";
@@ -63,7 +98,7 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
               list: list
                 .filter((el: Obj) => el.type === "PRODUCT")
                 .map((el: Obj, i: number) => {
-                  const { name, updatedAt, price, productImage, pid } = el;
+                  const { name, updatedAt, price, productImage, pid, care, shop } = el;
 
                   return {
                     rank: `bunjang ${pageNum} ${i + 1}`,
@@ -74,6 +109,10 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
                     region: "",
                     price: `${priceComma(+price)}원`,
                     time: new Date(updatedAt as string).getTime() / 1000,
+                    badges: [
+                      ...(care ? ["번개케어"] : []),
+                      ...((shop as unknown as { isOfficialSeller?: boolean })?.isOfficialSeller ? ["공식 판매자"] : []),
+                    ],
                   };
                 }),
             };
@@ -99,7 +138,7 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
     })
     .then(({ data }) =>
       data.data.items.map((el: Obj, i: number) => {
-        const { title, sortDate, price, locationNames, url, seq } = el;
+        const { title, sortDate, price, locationNames, url, seq, selfAuditFlag, certifySellerFlag } = el;
         const [local] = locationNames as string[];
         return {
           rank: `jungna ${pageNum} ${i + 1}`,
@@ -110,6 +149,7 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
           region: local,
           price: `${priceComma(+price)}원`,
           time: new Date(sortDate as string).getTime() / 1000,
+          badges: [...(selfAuditFlag ? ["셀프검수"] : []), ...(certifySellerFlag ? ["인증셀러"] : [])],
         };
       })
     );
@@ -141,14 +181,20 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
 const CtSearch = (): JSX.Element => {
   const [keyword, setKeyword] = useState<string>(queryFromUrl);
   const [data, setData] = useState<List[]>([]);
-  /** 첫 페이지 로딩(화면 전체 로딩) */
+  /** 첫 페이지 로딩(카드 자리 스켈레톤) */
   const [loading, setLoading] = useState<boolean>(false);
   /** 다음 페이지 로딩(목록 아래 작은 표시) */
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [searched, setSearched] = useState<string>("");
   const [failed, setFailed] = useState<string[]>([]);
-  /** 필터 칩으로 끈 마켓: 이미 받은 목록에서 숨기기만 하고 다시 부르지 않는다 */
-  const [hidden, setHidden] = useState<Market[]>([]);
+  /** 필터 칩으로 고른 마켓(비면 전체): 이미 받은 목록에서 골라 보여 줄 뿐 다시 부르지 않는다 */
+  const [selected, setSelected] = useState<Market[]>([]);
+  const [sort, setSort] = useState<Sort>("latest");
+  const [recent, setRecent] = useState<string[]>(loadRecent);
+  /** 검색창을 누르고 있는 동안 최근 검색어 목록을 펼친다 */
+  const [focused, setFocused] = useState<boolean>(false);
+  /** 가격순일 때 "더 불러오기" 버튼을 보일지 (hasMore 는 ref 라 화면 갱신용으로 따로 둔다) */
+  const [canLoadMore, setCanLoadMore] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const page = useRef<number>(1);
@@ -169,6 +215,7 @@ const CtSearch = (): JSX.Element => {
       setData([]);
       setSearched(value);
       setLoading(true);
+      setRecent((prev) => addRecent(prev, value));
     } else {
       setLoadingMore(true);
     }
@@ -193,6 +240,7 @@ const CtSearch = (): JSX.Element => {
       if (pageNum === 1) daangnFailed.current = daangnRes.status === "rejected";
       // 번개장터 cursor 도 없고 중고나라도 빈 페이지면 더 부를 것이 없다
       hasMore.current = !!bunjangCursor.current || jungnaList.length > 0;
+      setCanLoadMore(hasMore.current);
 
       setFailed([
         ...(daangnFailed.current ? [MARKET_NAME.daangn] : []),
@@ -216,10 +264,11 @@ const CtSearch = (): JSX.Element => {
     }
   }, []);
 
-  const submitHandler = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const value = keyword.trim();
+  /** 검색창 제출, 최근·예시 검색어 누름 */
+  const searchFor = (raw: string) => {
+    const value = raw.trim();
     if (!value) return;
+    setKeyword(value);
     // 검색하면 휴대폰 키보드를 닫는다
     inputRef.current?.blur();
     if (value !== queryFromUrl()) {
@@ -231,7 +280,18 @@ const CtSearch = (): JSX.Element => {
     runSearch(value, 1);
   };
 
-  const visible = data.filter((item) => !hidden.includes(marketOf(item)));
+  const submitHandler = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    searchFor(keyword);
+  };
+
+  const loadMore = useCallback(() => {
+    if (inFlight.current || !hasMore.current) return;
+    page.current += 1;
+    runSearch(searched, page.current);
+  }, [searched, runSearch]);
+
+  const visible = selected.length ? data.filter((item) => selected.includes(marketOf(item))) : data;
 
   /** 처음 열 때와 뒤로/앞으로 가기: 주소의 ?q= 로 검색한다 */
   useEffect(() => {
@@ -249,6 +309,7 @@ const CtSearch = (): JSX.Element => {
         setFailed([]);
         setLoading(false);
         setLoadingMore(false);
+        setCanLoadMore(false);
       }
     };
     fromUrl();
@@ -259,26 +320,33 @@ const CtSearch = (): JSX.Element => {
   /** 무한 스크롤: 목록 끝 표시가 화면 가까이 오면 다음 페이지를 부른다 (보이는 개수가 늘 때마다 다시 붙여, 끝이 아직 보이면 이어서 부름) */
   useEffect(() => {
     const el = sentinelRef.current;
-    // 칩으로 전부 끄면 보이는 것이 없어 끝 표시가 계속 보이므로 부르지 않는다
-    if (!el || !visible.length) return;
+    // 칩으로 전부 끄면 보이는 것이 없어 끝 표시가 계속 보이므로 부르지 않는다.
+    // 가격순은 새 페이지가 목록 중간에 끼어들어 끝이 계속 보이므로 자동으로 부르지 않고 버튼으로 부른다
+    if (!el || !visible.length || sort !== "latest") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting || inFlight.current || !hasMore.current) return;
-        page.current += 1;
-        runSearch(searched, page.current);
+        if (entry.isIntersecting) loadMore();
       },
       { rootMargin: "600px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible.length, searched, runSearch]);
+  }, [visible.length, sort, loadMore]);
 
   const toggleMarket = (market: Market) =>
-    setHidden((prev) => (prev.includes(market) ? prev.filter((m) => m !== market) : [...prev, market]));
+    setSelected((prev) => (prev.includes(market) ? prev.filter((m) => m !== market) : [...prev, market]));
+
+  const shown = sort === "latest" ? visible : [...visible].sort(byPrice(sort));
+  const summary = priceSummary(visible);
+  const recentProps = {
+    recent,
+    onPick: searchFor,
+    onRemove: (value: string) => setRecent((prev) => removeRecent(prev, value)),
+    onClear: () => setRecent(clearRecent()),
+  };
 
   return (
     <div className="wrap">
-      {loading && <Loading />}
       <header className="search_bar">
         <form onSubmit={submitHandler}>
           <label htmlFor="name">
@@ -296,20 +364,31 @@ const CtSearch = (): JSX.Element => {
               placeholder="검색어를 입력하세요."
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
             />
             <button type="submit" aria-label="검색">
               <img className="search_i" src={search} alt="" />
             </button>
           </div>
+          {focused && !!recent.length && <RecentDropdown {...recentProps} />}
         </form>
         {!!data.length && (
           <div className="chips">
+            <button
+              type="button"
+              className={classNames("chip", "all", { on: !selected.length })}
+              aria-pressed={!selected.length}
+              onClick={() => setSelected([])}
+            >
+              전체 {data.length}
+            </button>
             {(Object.keys(MARKET_NAME) as Market[]).map((market) => (
               <button
                 type="button"
                 key={market}
-                className={classNames("chip", market, { off: hidden.includes(market) })}
-                aria-pressed={!hidden.includes(market)}
+                className={classNames("chip", market, { on: selected.includes(market) })}
+                aria-pressed={selected.includes(market)}
                 onClick={() => toggleMarket(market)}
               >
                 <i />
@@ -320,14 +399,46 @@ const CtSearch = (): JSX.Element => {
         )}
       </header>
       {!!failed.length && <p className="notice">{failed.join(", ")} 검색 결과는 가져오지 못했습니다.</p>}
+      {!searched && !loading && <Home {...recentProps} />}
+      {loading && <Skeleton />}
+      {!!visible.length && (
+        <div className="list_head">
+          {summary && (
+            <p className="summary">
+              <span>
+                시세 <strong>{wonShort(summary.median)}</strong>
+              </span>
+              <span>
+                {wonShort(summary.min)} ~ {wonShort(summary.max)}
+              </span>
+              <span className="count">불러온 {summary.count}개 기준</span>
+            </p>
+          )}
+          <select value={sort} aria-label="정렬" onChange={(e) => setSort(e.target.value as Sort)}>
+            {(Object.keys(SORT_NAME) as Sort[]).map((key) => (
+              <option key={key} value={key}>
+                {SORT_NAME[key]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {!loading && searched && !visible.length && !loadingMore && <p className="empty">검색 결과가 없습니다.</p>}
       <div className="data_list">
-        {visible.map((item) => (
+        {shown.map((item) => (
           <Item key={item.rank} {...item} />
         ))}
       </div>
       <div ref={sentinelRef} className="sentinel">
-        {loadingMore && "불러오는 중…"}
+        {loadingMore
+          ? "불러오는 중…"
+          : sort !== "latest" &&
+            canLoadMore &&
+            !!visible.length && (
+              <button type="button" className="more" onClick={loadMore}>
+                더 불러오기
+              </button>
+            )}
       </div>
     </div>
   );
