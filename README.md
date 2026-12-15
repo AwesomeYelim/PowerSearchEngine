@@ -13,29 +13,30 @@ A small web app that searches several Korean second-hand marketplaces at once.
 ## 주요 기능
 
 - 검색어 하나로 번개장터와 중고나라 매물을 같이 가져온다 (`src/components/search/CtSearch.tsx`)
-- 두 곳 결과를 하나로 합쳐 최근 시간순으로 정렬한다. 한 곳이 실패해도 다른 곳 결과는 보여 준다
+- 세 곳 결과를 하나로 합쳐 최근 시간순으로 정렬한다(한 번에 받은 페이지 안에서 정렬하고, 다음 페이지는 그 아래에 붙인다). 한 곳이 실패해도 다른 곳 결과는 보여 준다
 - 카드마다 사진, 제목, 가격(천 단위 쉼표), 지역, "n분 전" 같은 경과 시간을 보여 주고, 누르면 원래 매물 페이지가 새 탭으로 열린다 (번개장터 검색 응답에는 지역이 없어 "위치 정보 없음"으로 나온다)
 - 아래로 스크롤하면 다음 페이지를 이어서 불러온다 (무한 스크롤)
 - 당근마켓은 브라우저에서 직접 읽을 수 없어서 프록시(블로그 저장소 hongyelim 의 `/api/daangn`)를 거쳐 첫 페이지(약 56개)만 가져온다 (아래 참고)
 
 ## 기술 스택
 
-- React 18 + TypeScript (Create React App, `react-scripts` 5)
+- React 18 + TypeScript, Vite
 - axios (마켓 API 호출), Sass, styled-components (로딩 화면), classnames
 - gh-pages (GitHub Pages 배포)
 
 ## 시작하기
 
-필요한 것: Node.js, yarn. 환경변수는 없다.
+필요한 것: Node.js 20.19 이상, yarn. 환경변수는 없다.
 
 ```bash
 yarn install
-yarn start        # 개발 서버, http://localhost:3000/PowerSearchEngine
-yarn build        # build/ 에 정적 파일 생성
+yarn start        # 개발 서버, http://localhost:3000/PowerSearchEngine/
+yarn build        # 타입 검사 후 build/ 에 정적 파일 생성
+yarn preview      # build/ 결과를 로컬에서 열어 보기
 yarn deploy       # build/ 를 gh-pages 브랜치로 올림
 ```
 
-`package.json` 의 `homepage` 가 `https://awesomeyelim.github.io/PowerSearchEngine` 라서 개발 서버도 `/PowerSearchEngine` 경로로 열린다.
+`vite.config.ts` 의 `base` 가 `/PowerSearchEngine/` 라서 개발 서버도 그 경로로 열린다. 당근 프록시가 `localhost:3000` 만 허용하므로 개발 서버 포트는 3000 이다.
 
 ### 참고: 마켓별 조회 방법 (2026-12-10 확인)
 
@@ -46,7 +47,8 @@ yarn deploy       # build/ 를 gh-pages 브랜치로 올림
 ## 폴더 구조
 
 ```
-public/                      index.html, 파비콘
+index.html, vite.config.ts   진입 HTML, Vite 설정
+public/                      파비콘, 홈 화면 아이콘, manifest.json
 src/
   index.tsx, App.tsx         진입점
   components/search/
