@@ -19,7 +19,7 @@ export type List<T extends keyof Data = keyof Data> = {
   region: string;
   price: string;
   time?: number;
-  /** 검수·인증 배지 (번개케어, 공식 판매자, 셀프검수, 인증셀러) */
+  /** 검수·인증 배지 (번개케어, 공식 판매자, 셀프검수, 인증셀러, 당근 바로구매) */
   badges?: string[];
 };
 
@@ -187,7 +187,7 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
       ? Promise.resolve([])
       : axios.get(DAANGN_PROXY, { params: { q: value } }).then(({ data }) =>
           data.items.map((el: Obj, i: number) => {
-            const { title, price, img, link, region, time } = el;
+            const { title, price, img, link, region, time, instantBuy } = el;
             return {
               rank: `daangn ${pageNum} ${i + 1}`,
               title,
@@ -197,6 +197,7 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
               region,
               price: `${priceComma(+price)}원`,
               time,
+              badges: instantBuy === true ? ["바로구매"] : [],
             };
           })
         );
