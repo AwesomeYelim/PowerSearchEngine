@@ -7,6 +7,7 @@ import { Item } from "./SearchItem";
 import { Skeleton } from "./Skeleton";
 import { Home, RecentDropdown } from "./Recent";
 import { addRecent, clearRecent, loadRecent, removeRecent } from "../../common/recent";
+import { addWatch, loadWatch, markSeen, removeWatch } from "../../common/watch";
 import "./CtSearch.scss";
 
 export type List<T extends keyof Data = keyof Data> = {
@@ -72,6 +73,32 @@ const priceSummary = (list: List[]) => {
   const median = prices.length % 2 ? prices[mid] : Math.round((prices[mid - 1] + prices[mid]) / 2);
   return { count: prices.length, median, min: prices[0], max: prices[prices.length - 1] };
 };
+
+/** 가격(만원 단위로 입력)·제외어 필터. 이미 받은 목록에서 골라 보여 줄 뿐 다시 부르지 않는다 */
+type Filter = { min: string; max: string; exclude: string };
+
+const NO_FILTER: Filter = { min: "", max: "", exclude: "" };
+
+/** 쉼표나 띄어쓰기로 나눈 제외어 */
+const wordsOf = (exclude: string) => exclude.toLowerCase().split(/[,\s]+/).filter(Boolean);
+
+const matchFilter = (filter: Filter) => {
+  const min = Number(filter.min) * 10000;
+  const max = Number(filter.max) * 10000;
+  const words = wordsOf(filter.exclude);
+  return (item: List) => {
+    const price = priceOf(item);
+    const title = item.title.toLowerCase();
+    return (!min || price >= min) && (!max || price <= max) && !words.some((word) => title.includes(word));
+  };
+};
+
+/** 세 마켓 결과를 한 목록으로 (실패한 마켓은 빈 목록) */
+const flatten = ({ bunjangRes, jungnaRes, daangnRes }: Awaited<ReturnType<typeof fetchMarkets>>) => [
+  ...(bunjangRes.status === "fulfilled" ? bunjangRes.value.list : []),
+  ...(jungnaRes.status === "fulfilled" ? jungnaRes.value : []),
+  ...(daangnRes.status === "fulfilled" ? daangnRes.value : []),
+];
 
 /** 주소창의 ?q= 검색어 (공유한 주소로 들어오거나 뒤로가기 했을 때 같은 검색을 다시 보여 준다) */
 const queryFromUrl = () => new URLSearchParams(window.location.search).get("q") ?? "";
@@ -195,6 +222,13 @@ const CtSearch = (): JSX.Element => {
   const [focused, setFocused] = useState<boolean>(false);
   /** 가격순일 때 "더 불러오기" 버튼을 보일지 (hasMore 는 ref 라 화면 갱신용으로 따로 둔다) */
   const [canLoadMore, setCanLoadMore] = useState<boolean>(false);
+  const [watch, setWatch] = useState(loadWatch);
+  /** 지금 검색어를 저장해 둔 키워드로 지난번에 본 시각(초). 저장하지 않은 검색어면 null */
+  const [newSince, setNewSince] = useState<number | null>(null);
+  /** 홈 화면: 저장한 키워드마다 새 매물 수 (첫 페이지 기준) */
+  const [newCount, setNewCount] = useState<{ [q in string]: number }>({});
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [filterOpen, setFilterOpen] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const page = useRef<number>(1);
@@ -225,14 +259,19 @@ const CtSearch = (): JSX.Element => {
     const cursor = bunjangCursor.current;
     bunjangCursor.current = null;
 
+    // 저장한 키워드면 지난번에 본 시각 뒤에 올라온 매물에 "새 매물"을 붙인다
+    const since = pageNum === 1 ? loadWatch().find((w) => w.q === value)?.seen ?? null : null;
+    if (pageNum === 1) setNewSince(since);
+
     try {
-      const { bunjangRes, jungnaRes, daangnRes } = await fetchMarkets(value, pageNum, cursor);
+      const res = await fetchMarkets(value, pageNum, cursor);
+      const { bunjangRes, jungnaRes, daangnRes } = res;
       if (token !== searchToken.current) return;
+      // 결과를 받은 뒤에 본 시각을 옮긴다 (먼저 옮기면 개발 모드에서 두 번 부를 때 새 매물 표시가 사라짐)
+      if (since !== null) setWatch((prev) => markSeen(prev, value));
 
       if (bunjangRes.status === "fulfilled") bunjangCursor.current = bunjangRes.value.next;
       const jungnaList = jungnaRes.status === "fulfilled" ? jungnaRes.value : [];
-      const daangnList = daangnRes.status === "fulfilled" ? daangnRes.value : [];
-      const bunjangList = bunjangRes.status === "fulfilled" ? bunjangRes.value.list : [];
 
       if (bunjangRes.status === "rejected") console.log(bunjangRes.reason);
       if (jungnaRes.status === "rejected") console.log(jungnaRes.reason);
@@ -249,7 +288,7 @@ const CtSearch = (): JSX.Element => {
       ]);
       // 받은 페이지 안에서만 최신순으로 정렬해 뒤에 붙인다: 전체를 다시 정렬하면 새 페이지가 화면 위쪽에 끼어들어
       // 목록 끝(오래된 당근 매물)이 계속 보이고 무한 스크롤이 멈추지 않는다
-      const pageItems = [...bunjangList, ...jungnaList, ...daangnList].sort(
+      const pageItems = flatten(res).sort(
         (a, b) => (b.time as number) - (a.time as number)
       );
       setData((prev) => [...prev, ...pageItems]);
@@ -291,7 +330,12 @@ const CtSearch = (): JSX.Element => {
     runSearch(searched, page.current);
   }, [searched, runSearch]);
 
-  const visible = selected.length ? data.filter((item) => selected.includes(marketOf(item))) : data;
+  /** 켠 필터 조건 수 (가격 최소·최대, 제외어) */
+  const filterCount = [filter.min, filter.max, filter.exclude.trim()].filter(Boolean).length;
+  const filtered = filterCount ? data.filter(matchFilter(filter)) : data;
+  const visible = selected.length ? filtered.filter((item) => selected.includes(marketOf(item))) : filtered;
+  /** 최신순이고 필터가 없을 때만 스크롤로 이어 부른다. 아니면 새 페이지가 목록 중간에 끼거나 하나도 안 보일 수 있어 버튼으로 부른다 */
+  const autoLoad = sort === "latest" && !filterCount;
 
   /** 처음 열 때와 뒤로/앞으로 가기: 주소의 ?q= 로 검색한다 */
   useEffect(() => {
@@ -321,8 +365,8 @@ const CtSearch = (): JSX.Element => {
   useEffect(() => {
     const el = sentinelRef.current;
     // 칩으로 전부 끄면 보이는 것이 없어 끝 표시가 계속 보이므로 부르지 않는다.
-    // 가격순은 새 페이지가 목록 중간에 끼어들어 끝이 계속 보이므로 자동으로 부르지 않고 버튼으로 부른다
-    if (!el || !visible.length || sort !== "latest") return;
+    // 가격순·필터는 버튼으로 부른다 (autoLoad 설명)
+    if (!el || !visible.length || !autoLoad) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) loadMore();
@@ -331,7 +375,25 @@ const CtSearch = (): JSX.Element => {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible.length, sort, loadMore]);
+  }, [visible.length, autoLoad, loadMore]);
+
+  /** 홈 화면에 올 때마다 저장한 키워드의 첫 페이지를 불러 지난번 본 뒤로 올라온 매물 수를 센다 */
+  useEffect(() => {
+    if (searched) return;
+    let alive = true;
+    loadWatch().forEach(({ q, seen }) =>
+      fetchMarkets(q, 1, null).then((res) => {
+        const count = flatten(res).filter((item) => (item.time as number) > seen).length;
+        if (alive) setNewCount((prev) => ({ ...prev, [q]: count }));
+      })
+    );
+    return () => {
+      alive = false;
+    };
+  }, [searched]);
+
+  const savedNow = watch.some((w) => w.q === searched);
+  const toggleWatch = () => setWatch((prev) => (savedNow ? removeWatch(prev, searched) : addWatch(prev, searched)));
 
   const toggleMarket = (market: Market) =>
     setSelected((prev) => (prev.includes(market) ? prev.filter((m) => m !== market) : [...prev, market]));
@@ -381,7 +443,7 @@ const CtSearch = (): JSX.Element => {
               aria-pressed={!selected.length}
               onClick={() => setSelected([])}
             >
-              전체 {data.length}
+              전체 {filtered.length}
             </button>
             {(Object.keys(MARKET_NAME) as Market[]).map((market) => (
               <button
@@ -392,16 +454,23 @@ const CtSearch = (): JSX.Element => {
                 onClick={() => toggleMarket(market)}
               >
                 <i />
-                {MARKET_NAME[market]} {data.filter((item) => marketOf(item) === market).length}
+                {MARKET_NAME[market]} {filtered.filter((item) => marketOf(item) === market).length}
               </button>
             ))}
           </div>
         )}
       </header>
       {!!failed.length && <p className="notice">{failed.join(", ")} 검색 결과는 가져오지 못했습니다.</p>}
-      {!searched && !loading && <Home {...recentProps} />}
+      {!searched && !loading && (
+        <Home
+          {...recentProps}
+          watch={watch}
+          newCount={newCount}
+          onRemoveWatch={(value: string) => setWatch((prev) => removeWatch(prev, value))}
+        />
+      )}
       {loading && <Skeleton />}
-      {!!visible.length && (
+      {!!data.length && (
         <div className="list_head">
           {summary && (
             <p className="summary">
@@ -414,27 +483,79 @@ const CtSearch = (): JSX.Element => {
               <span className="count">불러온 {summary.count}개 기준</span>
             </p>
           )}
-          <select value={sort} aria-label="정렬" onChange={(e) => setSort(e.target.value as Sort)}>
-            {(Object.keys(SORT_NAME) as Sort[]).map((key) => (
-              <option key={key} value={key}>
-                {SORT_NAME[key]}
-              </option>
-            ))}
-          </select>
+          <div className="tools">
+            <button type="button" className={classNames("tool", { on: savedNow })} aria-pressed={savedNow} onClick={toggleWatch}>
+              {savedNow ? "★ 저장됨" : "☆ 키워드 저장"}
+            </button>
+            <button
+              type="button"
+              className={classNames("tool", { on: !!filterCount })}
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((open) => !open)}
+            >
+              필터{filterCount ? ` ${filterCount}` : ""}
+            </button>
+            <select value={sort} aria-label="정렬" onChange={(e) => setSort(e.target.value as Sort)}>
+              {(Object.keys(SORT_NAME) as Sort[]).map((key) => (
+                <option key={key} value={key}>
+                  {SORT_NAME[key]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       )}
-      {!loading && searched && !visible.length && !loadingMore && <p className="empty">검색 결과가 없습니다.</p>}
+      {!!data.length && filterOpen && (
+        <div className="filter_panel">
+          <label>
+            가격
+            <input
+              inputMode="numeric"
+              placeholder="최소"
+              aria-label="최소 가격(만원)"
+              value={filter.min}
+              onChange={(e) => setFilter({ ...filter, min: e.target.value.replace(/[^0-9]/g, "") })}
+            />
+            ~
+            <input
+              inputMode="numeric"
+              placeholder="최대"
+              aria-label="최대 가격(만원)"
+              value={filter.max}
+              onChange={(e) => setFilter({ ...filter, max: e.target.value.replace(/[^0-9]/g, "") })}
+            />
+            만원
+          </label>
+          <label>
+            제외어
+            <input
+              className="exclude"
+              placeholder="예: 케이스, 삽니다"
+              value={filter.exclude}
+              onChange={(e) => setFilter({ ...filter, exclude: e.target.value })}
+            />
+          </label>
+          {!!filterCount && (
+            <button type="button" className="reset" onClick={() => setFilter(NO_FILTER)}>
+              초기화
+            </button>
+          )}
+        </div>
+      )}
+      {!loading && searched && !visible.length && !loadingMore && (
+        <p className="empty">{data.length ? "조건에 맞는 매물이 없습니다." : "검색 결과가 없습니다."}</p>
+      )}
       <div className="data_list">
         {shown.map((item) => (
-          <Item key={item.rank} {...item} />
+          <Item key={item.rank} {...item} fresh={newSince !== null && (item.time as number) > newSince} />
         ))}
       </div>
       <div ref={sentinelRef} className="sentinel">
         {loadingMore
           ? "불러오는 중…"
-          : sort !== "latest" &&
+          : !autoLoad &&
             canLoadMore &&
-            !!visible.length && (
+            !!data.length && (
               <button type="button" className="more" onClick={loadMore}>
                 더 불러오기
               </button>

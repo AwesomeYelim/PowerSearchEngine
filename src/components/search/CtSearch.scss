@@ -201,6 +201,11 @@ $jungna: #08cc5a;
           color: var(--info-fg);
           font-size: 11px;
           font-weight: 600;
+          // 저장한 키워드에서 지난번 본 뒤로 올라온 매물
+          &.fresh {
+            background-color: var(--bg-solid);
+            color: var(--fg-on-solid);
+          }
         }
       }
 
@@ -334,6 +339,14 @@ $jungna: #08cc5a;
       }
     }
 
+    // 키워드 저장·필터·정렬
+    .tools {
+      display: flex;
+      flex: none;
+      gap: 6px;
+    }
+
+    .tool,
     select {
       flex: none;
       height: 32px;
@@ -343,6 +356,66 @@ $jungna: #08cc5a;
       background-color: var(--bg);
       color: var(--fg);
       font-size: 13px;
+    }
+    .tool {
+      cursor: pointer;
+      &.on {
+        border-color: var(--bg-solid);
+        background-color: var(--bg-solid);
+        color: var(--fg-on-solid);
+      }
+    }
+  }
+
+  // 휴대폰은 폭이 좁아 시세 한 줄 아래로 도구를 내린다
+  @media (max-width: 480px) {
+    .list_head {
+      flex-wrap: wrap;
+      .tools {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  }
+
+  // 가격·제외어 필터
+  .filter_panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    max-width: 960px;
+    margin: 4px auto 0;
+    padding: 0 12px;
+    box-sizing: border-box;
+    color: var(--fg-muted);
+    font-size: 13px;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input {
+      width: 64px;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid var(--stroke);
+      border-radius: 8px;
+      box-sizing: border-box;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-size: 16px; // 16px 아래면 iOS 가 입력할 때 화면을 확대한다
+      &.exclude {
+        width: 180px;
+      }
+    }
+    .reset {
+      border: none;
+      background: none;
+      color: var(--fg-subtle);
+      font-size: 13px;
+      cursor: pointer;
     }
   }
 
@@ -453,6 +526,16 @@ $jungna: #08cc5a;
       .remove {
         padding: 0 12px 0 0;
         color: var(--fg-placeholder);
+      }
+      .new_count {
+        margin-left: 6px;
+        padding: 2px 6px;
+        border-radius: 8px;
+        background-color: var(--bg-solid);
+        color: var(--fg-on-solid);
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 600;
       }
     }
   }

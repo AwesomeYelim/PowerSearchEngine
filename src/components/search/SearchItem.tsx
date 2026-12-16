@@ -18,8 +18,9 @@ const BADGE_DESC: { [key in string]: string } = {
   인증셀러: "중고나라 인증셀러",
 };
 
-export const Item: React.FC<List> = (props) => {
-  const { img, link, price, rank, region, title, time, badges } = props;
+/** fresh: 저장한 키워드에서 지난번에 본 뒤로 올라온 매물 */
+export const Item: React.FC<List & { fresh?: boolean }> = (props) => {
+  const { img, link, price, rank, region, title, time, badges, fresh } = props;
 
   return (
     <a href={link} className={classNames([rank])} target="_blank" rel="noreferrer">
@@ -28,9 +29,10 @@ export const Item: React.FC<List> = (props) => {
         {/* 제목은 두 줄까지 보이고 잘리므로 전체 제목을 title 로 늘 붙인다 */}
         <h3 title={title}>{title}</h3>
         <strong className="price">{price}</strong>
-        {!!badges?.length && (
+        {(fresh || !!badges?.length) && (
           <div className="badges">
-            {badges.map((badge) => (
+            {fresh && <span className="fresh">새 매물</span>}
+            {badges?.map((badge) => (
               <span key={badge} title={BADGE_DESC[badge]}>
                 {badge}
               </span>

@@ -1,8 +1,17 @@
+import { Watch } from "../../common/watch";
+
 type Props = {
   recent: string[];
   onPick: (value: string) => void;
   onRemove: (value: string) => void;
   onClear: () => void;
+};
+
+type HomeProps = Props & {
+  watch: Watch[];
+  /** 키워드마다 지난번 본 뒤로 올라온 매물 수 (아직 못 셌으면 없음) */
+  newCount: { [q in string]: number };
+  onRemoveWatch: (value: string) => void;
 };
 
 /** 처음 화면에 보여 줄 예시 검색어 */
@@ -35,11 +44,29 @@ export const RecentDropdown = ({ recent, onPick, onRemove, onClear }: Props): JS
   );
 };
 
-/** 검색 전 첫 화면: 무엇을 하는 곳인지 한 줄, 최근 검색어, 예시 검색어 */
-export const Home = ({ recent, onPick, onRemove, onClear }: Props): JSX.Element => {
+/** 검색 전 첫 화면: 무엇을 하는 곳인지 한 줄, 저장한 키워드, 최근 검색어, 예시 검색어 */
+export const Home = ({ recent, onPick, onRemove, onClear, watch, newCount, onRemoveWatch }: HomeProps): JSX.Element => {
   return (
     <section className="home">
       <p className="lead">번개장터·중고나라·당근마켓 매물을 한 번에 찾아 최신순으로 보여 줘요.</p>
+      {!!watch.length && (
+        <>
+          <h2>저장한 키워드</h2>
+          <div className="word_chips">
+            {watch.map(({ q }) => (
+              <span className="word" key={q}>
+                <button type="button" onClick={() => onPick(q)}>
+                  {q}
+                  {!!newCount[q] && <em className="new_count">새 매물 {newCount[q]}</em>}
+                </button>
+                <button type="button" className="remove" aria-label={`${q} 저장 취소`} onClick={() => onRemoveWatch(q)}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
       {!!recent.length && (
         <>
           <div className="home_head">
