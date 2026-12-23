@@ -147,17 +147,17 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
   const jungna: Promise<List[]> = axios
     .post("https://search-api.joongna.com/v3/category/search", {
       categoryFilter: [{ categoryDepth: 0, categorySeq: 0 }],
-      firstQuantity: 80,
+      firstQuantity: 100, // 한 번에 받을 수 있는 최대
       jnPayYn: "ALL",
       keywordSource: "INPUT_KEYWORD",
       osType: 2,
-      page: pageNum,
+      page: pageNum - 1, // 중고나라는 0쪽이 첫 페이지
       parcelFeeYn: "ALL",
       priceFilter: { maxPrice: 2000000000, minPrice: 0 },
       maxPrice: 2000000000,
       minPrice: 0,
       productFilterType: "ALL",
-      quantity: 80,
+      quantity: 100,
       registPeriod: "ALL",
       saleYn: "SALE_N",
       searchWord: value as string,
