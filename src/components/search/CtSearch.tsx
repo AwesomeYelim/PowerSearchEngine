@@ -393,8 +393,9 @@ const CtSearch = (): JSX.Element => {
     // 가격순·필터는 버튼으로 부른다 (autoLoad 설명)
     if (!el || !visible.length || !autoLoad) return;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) loadMore();
+      (entries) => {
+        // 변화가 여러 개 한꺼번에 오기도 한다: 첫 번째만 보면 끝이 보이는데도 멈출 수 있어 마지막 것으로 판단한다
+        if (entries[entries.length - 1].isIntersecting) loadMore();
       },
       { rootMargin: "600px 0px" }
     );
