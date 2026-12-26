@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import classNames from "classnames";
 import Logo from "../../asset/image/logo.png";
+import LogoMobile from "../../asset/image/logo_m.png";
 import search from "../../asset/image/search.svg";
 import { Item } from "./SearchItem";
 import { Skeleton } from "./Skeleton";
@@ -20,13 +21,13 @@ export type List<T extends keyof Data = keyof Data> = {
   region: string;
   price: string;
   time?: number;
-  /** 검수·인증 배지 (번개케어, 공식 판매자, 셀프검수, 인증셀러) */
+  /** 검수·인증·상태 배지 (번개케어, 공식 판매자, 셀프검수, 인증셀러, 구구스 등급, 후루츠패밀리 사이즈 등) */
   badges?: string[];
 };
 
 type Obj = List & { [key in string]: string | boolean | null | [] | number };
 
-type Market = "bunjang" | "daangn" | "jungna";
+type Market = "bunjang" | "daangn" | "jungna" | "fruits" | "gugus";
 
 type Data = { [key in Market]: List[] };
 
@@ -35,10 +36,15 @@ export const MARKET_NAME: { [key in Market]: string } = {
   bunjang: "번개장터",
   jungna: "중고나라",
   daangn: "당근마켓",
+  fruits: "후루츠패밀리",
+  gugus: "구구스",
 };
 
-/** 당근마켓은 브라우저에서 직접 읽을 수 없어서(CORS) 검색 결과만 돌려주는 프록시를 거친다 (hongyelim 블로그의 /api/daangn) */
-const DAANGN_PROXY = "https://hongyelim.vercel.app/api/daangn";
+/** 번개장터·중고나라 말고는 브라우저에서 직접 읽을 수 없어서(CORS) 검색 결과만 돌려주는 프록시를 거친다 (이 저장소의 proxy/ 폴더, Vercel 에 따로 올린다) */
+const PROXY = "https://power-search-proxy.vercel.app/api";
+
+/** 옷·명품만 파는 마켓: 결과가 없는 검색어가 많아서 결과가 있을 때만 칩을 보인다 */
+const FASHION: Market[] = ["fruits", "gugus"];
 
 const priceComma = (price: number) => new Intl.NumberFormat("ko-KR").format(price);
 
@@ -105,7 +111,7 @@ const flatten = ({ bunjangRes, jungnaRes }: Awaited<ReturnType<typeof fetchMarke
 /** 주소창의 ?q= 검색어 (공유한 주소로 들어오거나 뒤로가기 했을 때 같은 검색을 다시 보여 준다) */
 const queryFromUrl = () => new URLSearchParams(window.location.search).get("q") ?? "";
 
-/** 번개장터·중고나라를 따로 불러서 한 곳이 실패해도 나머지 결과는 돌려준다 (당근마켓은 fetchDaangn) */
+/** 번개장터·중고나라를 따로 불러서 한 곳이 실패해도 나머지 결과는 돌려준다 (나머지 마켓은 fetchProxy) */
 const fetchMarkets = async (value: string, pageNum: number, cursor: string | null) => {
   const bunjang: Promise<{ list: List[]; next: string | null }> =
     pageNum > 1 && !cursor
@@ -187,13 +193,13 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
   return { bunjangRes, jungnaRes };
 };
 
-/** 프록시는 한 번에 약 56개를 주고 페이지 넘김이 없어, 다음 페이지에서는 비슷한 검색어로 부른다. 처음 찾는 검색어는 4~6초 걸린다 */
-const fetchDaangn = (value: string, pageNum: number): Promise<List[]> =>
-  axios.get(DAANGN_PROXY, { params: { q: value } }).then(({ data }) =>
+/** 프록시는 페이지 넘김이 없다. 당근마켓은 한 번에 약 56개라 다음 페이지에서는 비슷한 검색어로 부른다. 처음 찾는 검색어는 4~6초 걸린다 */
+const fetchProxy = (market: Market, value: string, pageNum: number): Promise<List[]> =>
+  axios.get(`${PROXY}/${market}`, { params: { q: value } }).then(({ data }) =>
     data.items.map((el: Obj, i: number) => {
-      const { title, price, img, link, region, time } = el;
+      const { title, price, img, link, region, time, grade, condition, size } = el;
       return {
-        rank: `daangn ${pageNum} ${i + 1}`,
+        rank: `${market} ${pageNum} ${i + 1}`,
         title,
         content: title,
         link,
@@ -201,6 +207,12 @@ const fetchDaangn = (value: string, pageNum: number): Promise<List[]> =>
         region,
         price: `${priceComma(+price)}원`,
         time,
+        badges: [
+          ...(market === "gugus" ? ["정품 감정"] : []),
+          ...(grade ? [grade === "N" ? "미사용신품" : `${grade}등급`] : []),
+          ...(condition === "NEW" ? ["새상품"] : []),
+          ...(size ? [`사이즈 ${size}`] : []),
+        ],
       };
     })
   );
@@ -212,8 +224,8 @@ const CtSearch = (): JSX.Element => {
   const [loading, setLoading] = useState<boolean>(false);
   /** 다음 페이지 로딩(목록 아래 작은 표시) */
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
-  /** 당근마켓을 기다리는 중: 번개장터·중고나라를 먼저 보여 주고 오면 목록에 끼운다 */
-  const [daangnWait, setDaangnWait] = useState<boolean>(false);
+  /** 아직 기다리는 프록시 마켓: 번개장터·중고나라를 먼저 보여 주고 오는 대로 목록에 끼운다 */
+  const [pending, setPending] = useState<Market[]>([]);
   const [searched, setSearched] = useState<string>("");
   const [failed, setFailed] = useState<string[]>([]);
   /** 필터 칩으로 고른 마켓(비면 전체): 이미 받은 목록에서 골라 보여 줄 뿐 다시 부르지 않는다 */
@@ -239,8 +251,8 @@ const CtSearch = (): JSX.Element => {
   const bunjangCursor = useRef<string | null>(null);
   /** 당근마켓에서 이어서 찾을 비슷한 검색어: 다음 페이지를 부를 때마다 하나씩 쓴다 */
   const similar = useRef<string[]>([]);
-  /** 첫 페이지의 당근마켓이 실패했는지: 다음 페이지에서도 알린다 */
-  const daangnFailed = useRef<boolean>(false);
+  /** 첫 페이지에서 실패한 프록시 마켓: 다음 페이지에서도 알린다 */
+  const proxyFailed = useRef<Market[]>([]);
   /** 새 검색마다 1씩 올린다: 늦게 온 이전 검색어의 응답은 버린다 */
   const searchToken = useRef<number>(0);
   const inFlight = useRef<boolean>(false);
@@ -251,7 +263,7 @@ const CtSearch = (): JSX.Element => {
     if (pageNum === 1) {
       page.current = 1;
       bunjangCursor.current = null;
-      daangnFailed.current = false;
+      proxyFailed.current = [];
       setData([]);
       setSearched(value);
       setLoading(true);
@@ -269,12 +281,13 @@ const CtSearch = (): JSX.Element => {
     const since = pageNum === 1 ? loadWatch().find((w) => w.q === value)?.seen ?? null : null;
     if (pageNum === 1) setNewSince(since);
 
-    // 당근마켓은 같이 부르기만 하고, 번개장터·중고나라를 먼저 보여 준 뒤에 끼운다. 다음 페이지부터는 비슷한 검색어를 하나씩 찾는다
+    // 프록시 마켓은 같이 부르기만 하고, 번개장터·중고나라를 먼저 보여 준 뒤에 끼운다. 다음 페이지부터는 당근마켓에서 비슷한 검색어만 하나씩 찾는다
     // (cursor 처럼 꺼내 두고 비워서 한 번에 하나만 부른다. 실패하면 빈 채로 남아 더 부르지 않는다)
     const words = pageNum === 1 ? [value] : similar.current;
     similar.current = [];
-    const daangn = words.length ? Promise.allSettled([fetchDaangn(words[0], pageNum)]) : null;
-    if (daangn) setDaangnWait(true);
+    const markets: Market[] = pageNum === 1 ? ["daangn", ...FASHION] : words.length ? ["daangn"] : [];
+    const proxied = markets.map((market) => Promise.allSettled([fetchProxy(market, words[0], pageNum)]));
+    setPending((prev) => (pageNum === 1 ? markets : [...prev, ...markets]));
 
     try {
       const res = await fetchMarkets(value, pageNum, cursor);
@@ -291,7 +304,7 @@ const CtSearch = (): JSX.Element => {
       setCanLoadMore(hasMore.current);
 
       setFailed([
-        ...(daangnFailed.current ? [MARKET_NAME.daangn] : []),
+        ...proxyFailed.current.map((market) => MARKET_NAME[market]),
         ...(bunjangRes.status === "rejected" ? [MARKET_NAME.bunjang] : []),
         ...(jungnaRes.status === "rejected" ? [MARKET_NAME.jungna] : []),
       ]);
@@ -309,38 +322,43 @@ const CtSearch = (): JSX.Element => {
       }
     }
 
-    if (!daangn) return;
-    const [daangnRes] = await daangn;
-    if (token !== searchToken.current) return;
-    if (daangnRes.status === "fulfilled") {
-      similar.current = pageNum === 1 ? similarKeywords(value, daangnRes.value.map(({ title }) => title)) : words.slice(1);
-      if (similar.current.length) {
-        hasMore.current = true;
-        setCanLoadMore(true);
-      }
-      // 맨 위에 있으면 전체를 최신순으로 다시 놓고, 이미 내려 보고 있으면 보이는 카드가 밀리지 않게 그 아래에만 끼운다
-      const passed =
-        window.scrollY > 0
-          ? Array.from(listRef.current?.children ?? []).filter((el) => el.getBoundingClientRect().top < window.innerHeight)
-          : [];
-      const last = passed[passed.length - 1]?.className; // 카드의 className 이 rank 다
-      setData((prev) => {
-        const keep = prev.findIndex((item) => item.rank === last) + 1;
-        const links = new Set(prev.map((item) => item.link));
-        const added = daangnRes.value.filter((item) => !links.has(item.link)); // 비슷한 검색어끼리는 같은 매물이 겹친다
-        return [...prev.slice(0, keep), ...[...prev.slice(keep), ...added].sort(byLatest)];
-      });
-    } else {
-      console.log(daangnRes.reason);
-      // 비슷한 검색어는 덤으로 찾는 것이라 실패해도 알리지 않는다
-      if (pageNum === 1) {
-        daangnFailed.current = true;
-        setFailed((prev) => [MARKET_NAME.daangn, ...prev]);
-      }
-    }
-    setDaangnWait(false);
-    // 세 마켓을 다 받은 뒤에 본 시각을 옮긴다 (먼저 옮기면 개발 모드에서 두 번 부를 때 새 매물 표시가 사라짐)
-    if (since !== null) setWatch((prev) => markSeen(prev, value));
+    await Promise.all(
+      markets.map(async (market, i) => {
+        const [res] = await proxied[i];
+        if (token !== searchToken.current) return;
+        if (res.status === "fulfilled") {
+          if (market === "daangn") {
+            similar.current = pageNum === 1 ? similarKeywords(value, res.value.map(({ title }) => title)) : words.slice(1);
+            if (similar.current.length) {
+              hasMore.current = true;
+              setCanLoadMore(true);
+            }
+          }
+          // 맨 위에 있으면 전체를 최신순으로 다시 놓고, 이미 내려 보고 있으면 보이는 카드가 밀리지 않게 그 아래에만 끼운다
+          const passed =
+            window.scrollY > 0
+              ? Array.from(listRef.current?.children ?? []).filter((el) => el.getBoundingClientRect().top < window.innerHeight)
+              : [];
+          const last = passed[passed.length - 1]?.className; // 카드의 className 이 rank 다
+          setData((prev) => {
+            const keep = prev.findIndex((item) => item.rank === last) + 1;
+            const links = new Set(prev.map((item) => item.link));
+            const added = res.value.filter((item) => !links.has(item.link)); // 비슷한 검색어끼리는 같은 매물이 겹친다
+            return [...prev.slice(0, keep), ...[...prev.slice(keep), ...added].sort(byLatest)];
+          });
+        } else {
+          console.log(res.reason);
+          // 비슷한 검색어는 덤으로 찾는 것이라 실패해도 알리지 않는다
+          if (pageNum === 1) {
+            proxyFailed.current.unshift(market);
+            setFailed((prev) => [MARKET_NAME[market], ...prev]);
+          }
+        }
+        setPending((prev) => prev.filter((el) => el !== market));
+      })
+    );
+    // 마켓을 다 받은 뒤에 본 시각을 옮긴다 (먼저 옮기면 개발 모드에서 두 번 부를 때 새 매물 표시가 사라짐)
+    if (since !== null && token === searchToken.current) setWatch((prev) => markSeen(prev, value));
   }, []);
 
   /** 검색창 제출, 최근·예시 검색어 누름 */
@@ -393,7 +411,7 @@ const CtSearch = (): JSX.Element => {
         setFailed([]);
         setLoading(false);
         setLoadingMore(false);
-        setDaangnWait(false);
+        setPending([]);
         setCanLoadMore(false);
       }
     };
@@ -402,7 +420,7 @@ const CtSearch = (): JSX.Element => {
     return () => window.removeEventListener("popstate", fromUrl);
   }, [runSearch]);
 
-  /** 무한 스크롤: 목록 끝 표시가 화면 가까이 오면 다음 페이지를 부른다 (보이는 개수가 늘거나 당근마켓이 올 때마다 다시 붙여, 끝이 아직 보이면 이어서 부름) */
+  /** 무한 스크롤: 목록 끝 표시가 화면 가까이 오면 다음 페이지를 부른다 (보이는 개수가 늘거나 프록시 마켓이 올 때마다 다시 붙여, 끝이 아직 보이면 이어서 부름) */
   useEffect(() => {
     const el = sentinelRef.current;
     // 칩으로 전부 끄면 보이는 것이 없어 끝 표시가 계속 보이므로 부르지 않는다.
@@ -417,14 +435,17 @@ const CtSearch = (): JSX.Element => {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible.length, autoLoad, loadMore, daangnWait]);
+  }, [visible.length, autoLoad, loadMore, pending.length]);
 
-  /** 홈 화면에 올 때마다 저장한 키워드의 첫 페이지를 불러 지난번 본 뒤로 올라온 매물 수를 센다 */
+  /**
+   * 홈 화면에 올 때마다 저장한 키워드의 첫 페이지를 불러 지난번 본 뒤로 올라온 매물 수를 센다
+   * (후루츠패밀리·구구스는 키워드마다 요청이 두 개씩 늘어 세지 않는다)
+   */
   useEffect(() => {
     if (searched) return;
     let alive = true;
     loadWatch().forEach(async ({ q, seen }) => {
-      const [res, daangn] = await Promise.all([fetchMarkets(q, 1, null), fetchDaangn(q, 1).catch(() => [])]);
+      const [res, daangn] = await Promise.all([fetchMarkets(q, 1, null), fetchProxy("daangn", q, 1).catch(() => [])]);
       const count = [...flatten(res), ...daangn].filter((item) => (item.time as number) > seen).length;
       if (alive) setNewCount((prev) => ({ ...prev, [q]: count }));
     });
@@ -439,9 +460,16 @@ const CtSearch = (): JSX.Element => {
   const toggleMarket = (market: Market) =>
     setSelected((prev) => (prev.includes(market) ? prev.filter((m) => m !== market) : [...prev, market]));
 
-  /** 아직 보여 줄 것이 없는 동안 (번개장터·중고나라가 0건이면 당근마켓까지 기다린다) */
-  const waiting = loading || (daangnWait && !data.length);
+  /** 아직 보여 줄 것이 없는 동안 (번개장터·중고나라가 0건이면 나머지 마켓까지 기다린다) */
+  const waiting = loading || (!!pending.length && !data.length);
+  /** 칩을 골랐으면 고른 마켓 가운데 아직 안 온 곳만 알린다 */
+  const awaited = pending.find((market) => !selected.length || selected.includes(market));
+  const pendingText = awaited && `${MARKET_NAME[awaited]} 불러오는 중…`;
   const shown = sort === "latest" ? visible : [...visible].sort(byPrice(sort));
+  /** 칩으로 보일 마켓: 옷·명품 마켓은 결과가 있을 때만 (앞 검색에서 골라 둔 칩은 풀 수 있게 남긴다) */
+  const chips = (Object.keys(MARKET_NAME) as Market[]).filter(
+    (market) => !FASHION.includes(market) || selected.includes(market) || data.some((item) => marketOf(item) === market)
+  );
   const summary = priceSummary(visible);
   const recentProps = {
     recent,
@@ -455,7 +483,11 @@ const CtSearch = (): JSX.Element => {
       <header className="search_bar">
         <form onSubmit={submitHandler}>
           <label htmlFor="name">
-            <img src={Logo} alt="PowerSearch" />
+            {/* 휴대폰은 검색창 폭을 지키려고 "+" 를 뺀 로고를 쓴다 */}
+            <picture>
+              <source media="(max-width: 480px)" srcSet={LogoMobile} />
+              <img src={Logo} alt="PowerSearch" />
+            </picture>
           </label>
           <div className="input_wrap">
             <input
@@ -488,7 +520,7 @@ const CtSearch = (): JSX.Element => {
             >
               전체 {filtered.length}
             </button>
-            {(Object.keys(MARKET_NAME) as Market[]).map((market) => (
+            {chips.map((market) => (
               <button
                 type="button"
                 key={market}
@@ -498,7 +530,7 @@ const CtSearch = (): JSX.Element => {
               >
                 <i />
                 {MARKET_NAME[market]}{" "}
-                {filtered.filter((item) => marketOf(item) === market).length || (market === "daangn" && daangnWait ? "…" : 0)}
+                {filtered.filter((item) => marketOf(item) === market).length || (pending.includes(market) ? "…" : 0)}
               </button>
             ))}
           </div>
@@ -524,7 +556,7 @@ const CtSearch = (): JSX.Element => {
               <span>
                 {wonShort(summary.min)} ~ {wonShort(summary.max)}
               </span>
-              <span className="count">{daangnWait ? "당근마켓 불러오는 중…" : `불러온 ${summary.count}개 기준`}</span>
+              <span className="count">{pendingText || `불러온 ${summary.count}개 기준`}</span>
             </p>
           )}
           <div className="tools">
@@ -588,7 +620,7 @@ const CtSearch = (): JSX.Element => {
       )}
       {!waiting && searched && !visible.length && !loadingMore && (
         <p className="empty">
-          {daangnWait ? "당근마켓 불러오는 중…" : data.length ? "조건에 맞는 매물이 없습니다." : "검색 결과가 없습니다."}
+          {pendingText || (data.length ? "조건에 맞는 매물이 없습니다." : "검색 결과가 없습니다.")}
         </p>
       )}
       <div ref={listRef} className="data_list">
@@ -597,7 +629,7 @@ const CtSearch = (): JSX.Element => {
         ))}
       </div>
       <div ref={sentinelRef} className="sentinel">
-        {loadingMore || (daangnWait && !waiting && (autoLoad || !canLoadMore))
+        {loadingMore || (!!pending.length && !waiting && (autoLoad || !canLoadMore))
           ? "불러오는 중…"
           : !autoLoad &&
             canLoadMore &&

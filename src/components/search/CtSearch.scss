@@ -1,6 +1,8 @@
 $bunjang: #d80c18;
 $daangn: #f76706;
 $jungna: #08cc5a;
+$fruits: #8b5cf6;
+$gugus: #b79683;
 
 .wrap {
   position: relative;
@@ -32,6 +34,9 @@ $jungna: #08cc5a;
       img {
         display: block;
         height: 24px;
+        @media (max-width: 480px) {
+          height: 20px;
+        }
       }
     }
 
@@ -121,6 +126,12 @@ $jungna: #08cc5a;
       }
       &.jungna i {
         background-color: $jungna;
+      }
+      &.fruits i {
+        background-color: $fruits;
+      }
+      &.gugus i {
+        background-color: $gugus;
       }
       // 고른 칩은 진하게 채운다 (마켓 색 점은 그대로)
       &.on {
@@ -240,6 +251,12 @@ $jungna: #08cc5a;
       &.jungna .item_footer i {
         background-color: $jungna;
       }
+      &.fruits .item_footer i {
+        background-color: $fruits;
+      }
+      &.gugus .item_footer i {
+        background-color: $gugus;
+      }
 
       &:active {
         background-color: var(--bg-pressed);
@@ -288,6 +305,12 @@ $jungna: #08cc5a;
       }
       &.jungna:hover {
         background-color: #{$jungna}1a;
+      }
+      &.fruits:hover {
+        background-color: #{$fruits}1a;
+      }
+      &.gugus:hover {
+        background-color: #{$gugus}1a;
       }
     }
   }
@@ -558,8 +581,14 @@ $jungna: #08cc5a;
           animation-delay: 0.2s;
         }
         &:nth-child(3) {
-          margin-right: 4px;
           animation-delay: 0.4s;
+        }
+        &:nth-child(4) {
+          animation-delay: 0.6s;
+        }
+        &:nth-child(5) {
+          margin-right: 4px;
+          animation-delay: 0.8s;
         }
       }
     }

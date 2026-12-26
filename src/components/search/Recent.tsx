@@ -48,7 +48,7 @@ export const RecentDropdown = ({ recent, onPick, onRemove, onClear }: Props): JS
 export const Home = ({ recent, onPick, onRemove, onClear, watch, newCount, onRemoveWatch }: HomeProps): JSX.Element => {
   return (
     <section className="home">
-      <p className="lead">번개장터·중고나라·당근마켓 매물을 한 번에 찾아 최신순으로 보여 줘요.</p>
+      <p className="lead">번개장터·중고나라·당근마켓·후루츠패밀리·구구스 매물을 한 번에 찾아 최신순으로 보여 줘요.</p>
       {!!watch.length && (
         <>
           <h2>저장한 키워드</h2>
