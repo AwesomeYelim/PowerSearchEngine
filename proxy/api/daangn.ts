@@ -23,7 +23,8 @@ const collect = (node: unknown, out: Node[]) => {
 };
 
 const search = async (q: string): Promise<Item[]> => {
-  const res = await fetch(`https://www.daangn.com/kr/search/buy-sell/?q=${encodeURIComponent(q)}`, {
+  // only_on_sale: 판매중 매물만 달라는 조건
+  const res = await fetch(`https://www.daangn.com/kr/search/buy-sell/?q=${encodeURIComponent(q)}&only_on_sale=true`, {
     headers: { "User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9" },
   });
   if (!res.ok) throw new Error(`daangn ${res.status}`);

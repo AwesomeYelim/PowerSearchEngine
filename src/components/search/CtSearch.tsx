@@ -131,7 +131,8 @@ const fetchMarkets = async (value: string, pageNum: number, cursor: string | nul
             return {
               next: next ?? null,
               list: list
-                .filter((el: Obj) => el.type === "PRODUCT")
+                // 예약중·판매완료로 표시된 매물은 뺀다
+                .filter((el: Obj) => el.type === "PRODUCT" && (el.status ?? "SELLING") === "SELLING")
                 .map((el: Obj, i: number) => {
                   const { name, updatedAt, price, productImage, pid, care, shop } = el;
 
